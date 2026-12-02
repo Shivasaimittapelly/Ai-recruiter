@@ -201,9 +201,11 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    const jobId = job?.id || `manual-${Date.now()}`;
+
     return NextResponse.json({
       success: true,
-      jobId: job.id,
+      jobId,
       message: 'Resume tailoring started in background.',
     }, { status: 202 });
   } catch (error) {
