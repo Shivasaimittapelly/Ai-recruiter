@@ -35,7 +35,14 @@ export async function POST(request: NextRequest) {
     }
 
     // Verify password
-    const isValid = await verifyPassword(password, user.passwordHash);
+    if (!user.passwordHash) {
+      return NextResponse.json(
+        { error: 'Invalid credentials' },
+        { status: 401 }
+      );
+    }
+
+    const isValid = await verifyPassword(password, user.passwordHash!);
     if (!isValid) {
       return NextResponse.json(
         { error: 'Invalid credentials' },
