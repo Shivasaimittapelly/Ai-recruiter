@@ -40,12 +40,13 @@ async function findSimilarCandidates(
   const vectorLiteral = `[${jdEmbedding.join(',')}]`;
 
   const results = await prisma.$queryRaw<{ id: string; similarity: number }[]>`
-    SELECT "id", 1 - ("embedding" <=> ${vectorLiteral}::vector) as similarity
-    FROM "Resume"
-    WHERE "companyId" = ${companyId}
-      AND "embedding" IS NOT NULL
-      AND "candidate"."status" = 'ACTIVE'
-    ORDER BY "embedding" <=> ${vectorLiteral}::vector
+    SELECT r."candidateId" as id, 1 - (r."embedding" <=> ${vectorLiteral}::vector) as similarity
+    FROM "Resume" r
+    INNER JOIN "Candidate" c ON r."candidateId" = c."id"
+    WHERE r."companyId" = ${companyId}
+      AND r."embedding" IS NOT NULL
+      AND c."status" = 'ACTIVE'
+    ORDER BY r."embedding" <=> ${vectorLiteral}::vector
     LIMIT ${topK}
   `;
 
@@ -223,8 +224,17 @@ async function processAIMatching(job: Job<AIMatchingJobData>) {
 
   await job.updateProgress(10);
 
-  // 1. Get Job Description with embedding
-  const jd = await prisma.jobDescription.findUnique({
+  // 1. Get Job Description embedding via raw query (embedding is Unsupported in Prisma schema select)
+  // Use raw query to fetch embedding, then get other fields from regular query
+  const jdRaw = await prisma.$queryRaw<{ id: string; embedding: string }[]>`
+    SELECT id, embedding::text as embedding FROM "JobDescription" WHERE id = ${jobDescriptionId}
+  `;
+  if (!jdRaw || !jdRaw[0]?.embedding) throw new Error('Job Description not found or no embedding');
+
+  const jdEmbedding: number[] = JSON.parse(jdRaw[0].embedding);
+
+  // Get full JD details for matching calculation
+  const fullJd = await prisma.jobDescription.findUnique({
     where: { id: jobDescriptionId },
     select: {
       id: true,
@@ -235,19 +245,14 @@ async function processAIMatching(job: Job<AIMatchingJobData>) {
       responsibilities: true,
       yearsExperience: true,
       technologies: true,
-      embedding: true,
       companyId: true,
     },
-  }) as any; // embedding is Unsupported type
-
-  if (!jd) throw new Error('Job Description not found');
-  if (!jd.embedding) throw new Error('JD embedding not found - run embedding generation first');
+  });
 
   await job.updateProgress(20);
 
   // 2. Find similar candidates via vector search (on Resume.embedding)
-  const similarCandidates = await findSimilarCandidates(companyId, jd.embedding as number[], topK * 2);
-
+  const similarCandidates = await findSimilarCandidates(companyId, jdEmbedding, topK * 2);
   await job.updateProgress(40);
 
   // 3. Get candidate details for top vector matches
@@ -286,14 +291,14 @@ async function processAIMatching(job: Job<AIMatchingJobData>) {
     // Skill matching
     const skillMatch = calculateSkillMatch(
       allSkills,
-      jd.requiredSkills || [],
-      jd.preferredSkills || []
+      fullJd?.requiredSkills || [],
+      fullJd?.preferredSkills || []
     );
 
     // Experience matching
     const expMatch = calculateExperienceMatch(
       candidate.totalExperience || 0,
-      jd.yearsExperience || '5 years'
+      fullJd?.yearsExperience || '5 years'
     );
 
     // Vector similarity (semantic match) - match resume embedding
@@ -307,7 +312,7 @@ async function processAIMatching(job: Job<AIMatchingJobData>) {
     let aiConcerns: string[] = [];
 
     if (matchResults.length < 5) { // Only top 5 get AI analysis
-      const aiResult = await getAIEnhancedScore(candidate, jd, skillMatch);
+      const aiResult = await getAIEnhancedScore(candidate, fullJd, skillMatch);
       aiScore = aiResult.score;
       aiReasoning = aiResult.reasoning;
       aiConcerns = aiResult.concerns;

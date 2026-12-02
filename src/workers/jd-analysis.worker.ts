@@ -91,23 +91,19 @@ async function processJDAnalysis(job: Job<JDAnalysisJobData>) {
     where: { id: jobDescriptionId },
     data: {
       title: analysis.title,
-      summary: analysis.summary,
+      aiSummary: analysis.summary,
       requiredSkills: analysis.requiredSkills || [],
       preferredSkills: analysis.preferredSkills || [],
       responsibilities: analysis.responsibilities || [],
-      experience: analysis.experience,
-      education: analysis.education,
+      yearsExperience: analysis.experience,
+      // education field doesn't exist in schema, store in extractedData
       certifications: analysis.certifications || [],
       employmentType: analysis.employmentType,
-      locationType: analysis.locationType,
       location: analysis.location,
-      salaryMin: analysis.salaryMin,
-      salaryMax: analysis.salaryMax,
-      techStack: analysis.techStack || [],
-      softSkills: analysis.softSkills || [],
-      domainKnowledge: analysis.domainKnowledge || [],
+      technologies: analysis.techStack || [],
+      // softSkills and domainKnowledge don't exist in schema, store in extractedData
       status: 'ACTIVE',
-      analyzedAt: new Date(),
+      extractedData: analysis as any,
     },
   });
 

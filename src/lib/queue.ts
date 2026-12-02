@@ -110,6 +110,7 @@ export interface TailoringOptions {
   style: 'ATS Optimized' | 'Professional' | 'Technical Executive';
   emphasis: 'Technical Skills' | 'Leadership' | 'Achievements' | 'Balanced';
   format: 'PDF' | 'DOCX' | 'Both';
+  [key: string]: any;
 }
 
 // ============================================

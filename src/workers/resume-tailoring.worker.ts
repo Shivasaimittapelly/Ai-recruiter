@@ -62,6 +62,7 @@ interface WorkHistoryEntry {
   endDate?: string;
   description: string[];
   technologies: string[];
+  [key: string]: any;
 }
 
 interface ProjectEntry {
@@ -69,6 +70,7 @@ interface ProjectEntry {
   description: string;
   technologies: string[];
   link?: string;
+  [key: string]: any;
 }
 
 interface JDData {
@@ -94,6 +96,7 @@ interface TailoredSection {
   tailoredContent: string;
   changes: string[];
   confidence: number;
+  [key: string]: any;
 }
 
 interface TailoringResult {
@@ -505,7 +508,7 @@ async function processResumeTailoring(job: Job<ResumeTailoringJobData>) {
 
   // 2. Fetch latest resume
   const resume = await prisma.resume.findFirst({
-    where: { candidateId, companyId, parsingStatus: 'COMPLETED' },
+    where: { candidateId, parsingStatus: 'COMPLETED', candidate: { companyId } },
     orderBy: { version: 'desc' },
     select: {
       id: true,
@@ -530,12 +533,10 @@ async function processResumeTailoring(job: Job<ResumeTailoringJobData>) {
       responsibilities: true,
       yearsExperience: true,
       technologies: true,
-      softSkills: true,
-      domainKnowledge: true,
       certifications: true,
       employmentType: true,
-      locationType: true,
       location: true,
+      extractedData: true,
     },
   });
 
@@ -578,15 +579,17 @@ async function processResumeTailoring(job: Job<ResumeTailoringJobData>) {
   // 7. Create new resume version with tailored content
   const newVersion = resume.version + 1;
   const candidateName = getCandidateName(candidate as CandidateProfile);
+  const tailoredFileName = `tailored-${candidateName.replace(/\s+/g, '-')}-${jd.title.replace(/\s+/g, '-')}-v${newVersion}.json`;
 
   const tailoredResumeRecord = await prisma.resume.create({
     data: {
       candidateId,
-      companyId,
-      fileName: `tailored-${candidateName.replace(/\s+/g, '-')}-${jd.title.replace(/\s+/g, '-')}-v${newVersion}.json`,
+      fileName: tailoredFileName,
+      originalName: tailoredFileName,
       filePath: '', // Will be filled when exported
       mimeType: 'application/json',
       fileSize: JSON.stringify(tailoringResult).length,
+      fileHash: `tailored-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       extractedData: {
         ...(resume.extractedData as Record<string, any>),
         tailoredForJD: jobDescriptionId,
@@ -598,6 +601,7 @@ async function processResumeTailoring(job: Job<ResumeTailoringJobData>) {
         tailoredResume: tailoringResult.tailoredResume,
       },
       version: newVersion,
+      versionType: 'TAILORED',
       parsingStatus: 'COMPLETED',
       isPrimary: false,
     },
