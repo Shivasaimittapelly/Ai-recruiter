@@ -23,7 +23,7 @@ function extractSkills(text: string): string[] {
   const lower = text.toLowerCase();
   const found = SKILL_LEXICON.filter(skill => lower.includes(skill));
   // Also pick capitalized/quoted tokens that look like skills (heuristic)
-  return [...new Set(found)];
+  return found;
 }
 
 function extractYears(text: string): number | null {
