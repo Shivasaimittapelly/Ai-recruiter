@@ -1,0 +1,1514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>AI Recruiter Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/1.16.0/umd/lucide.min.js"></script>
+<style>
+/* Color tokens & theme setup */
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --border: #e2e8f0;
+  --border-subtle: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --primary-light: #e0f2fe;
+  --accent: #0ea5e9;
+  --success: #10b981;
+  --success-bg: #d1fae5;
+  --warning: #f59e0b;
+  --warning-bg: #fef3c7;
+  --danger: #ef4444;
+  --danger-bg: #fee2e2;
+  --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  --header-height: 64px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #090d16;
+    --surface: #111827;
+    --surface-alt: #1f2937;
+    --border: #374151;
+    --border-subtle: #4b5563;
+    --text: #f9fafb;
+    --text-muted: #9ca3af;
+    --primary: #38bdf8;
+    --primary-hover: #0ea5e9;
+    --primary-light: #0369a1;
+    --accent: #38bdf8;
+    --success: #34d399;
+    --success-bg: #064e3b;
+    --warning: #fbbf24;
+    --warning-bg: #78350f;
+    --danger: #f87171;
+    --danger-bg: #7f1d1d;
+    --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #090d16;
+  --surface: #111827;
+  --surface-alt: #1f2937;
+  --border: #374151;
+  --border-subtle: #4b5563;
+  --text: #f9fafb;
+  --text-muted: #9ca3af;
+  --primary: #38bdf8;
+  --primary-hover: #0ea5e9;
+  --primary-light: #0369a1;
+  --accent: #38bdf8;
+  --success: #34d399;
+  --success-bg: #064e3b;
+  --warning: #fbbf24;
+  --warning-bg: #78350f;
+  --danger: #f87171;
+  --danger-bg: #7f1d1d;
+  --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+code, pre {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface-alt);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+// Mock Data & Initial State
+const initialCandidates = [
+  {
+    id: "cand-1",
+    name: "John Doe",
+    email: "john.doe@example.com",
+    phone: "+1 (555) 234-5678",
+    title: "Senior Full Stack Java & AWS Developer",
+    location: "Austin, TX",
+    preferredLocation: "Remote / Austin",
+    visa: "H1B",
+    availability: "Immediate",
+    experience: 10.5,
+    primarySkill: "Java",
+    skills: ["Java", "Spring Boot", "AWS", "Kubernetes", "Microservices", "Docker", "PostgreSQL", "React", "TypeScript", "Terraform", "CI/CD"],
+    company: "Enterprise Cloud Solutions",
+    education: "B.S. in Computer Science, UT Austin",
+    rate: "$95/hr",
+    status: "Active",
+    qualityScore: 92,
+    atsScore: 88,
+    matchScore: 94,
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+    resumeText: "SUMMARY: Senior Java Engineer with 10.5 years of enterprise application development experience building microservices and cloud-native architectures on AWS. EXPERTISE: Java 17, Spring Boot, Spring Cloud, AWS (Lambda, ECS, S3, RDS, IAM), Kubernetes, Docker, PostgreSQL, React, TypeScript, Terraform, Jenkins, Git. EXPERIENCE: Senior Developer at TechCorp (2018-Present): Designed high-throughput microservices handling 10M+ daily requests using Java and Spring Boot. Deployed on AWS EKS with Kubernetes and managed infrastructure via Terraform. Software Engineer at SoftSolutions (2014-2018): Developed core banking APIs using Java and Oracle DB."
+  },
+  {
+    id: "cand-2",
+    name: "Sarah Jenkins",
+    email: "sarah.j@example.com",
+    phone: "+1 (555) 345-6789",
+    title: "Principal Cloud & DevOps Architect",
+    location: "Seattle, WA",
+    preferredLocation: "Seattle / Remote",
+    visa: "Green Card",
+    availability: "2 Weeks",
+    experience: 12.0,
+    primarySkill: "AWS & Kubernetes",
+    skills: ["AWS", "Kubernetes", "Terraform", "Docker", "Python", "Java", "CI/CD", "Prometheus", "Grafana", "Go", "Microservices"],
+    company: "CloudScale Inc.",
+    education: "M.S. in Software Engineering, University of Washington",
+    rate: "$110/hr",
+    status: "Active",
+    qualityScore: 96,
+    atsScore: 94,
+    matchScore: 89,
+    avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80",
+    resumeText: "SUMMARY: Principal Cloud Architect with 12 years specializing in AWS cloud infrastructure, Kubernetes orchestration, and DevOps automation. EXPERTISE: AWS, Kubernetes, Terraform, Docker, Python, Go, CI/CD pipelines, Observability. EXPERIENCE: Lead DevOps at CloudScale (2019-Present): Spearheaded migration of monolith to Kubernetes on AWS EKS. Reduced infrastructure costs by 35%."
+  },
+  {
+    id: "cand-3",
+    name: "Michael Chen",
+    email: "michael.chen@example.com",
+    phone: "+1 (555) 456-7890",
+    title: "Senior Java & Microservices Developer",
+    location: "San Francisco, CA",
+    preferredLocation: "San Francisco",
+    visa: "Citizen",
+    availability: "Immediate",
+    experience: 8.0,
+    primarySkill: "Java",
+    skills: ["Java", "Spring Boot", "Hibernate", "MySQL", "Redis", "Kafka", "Docker", "AWS", "REST APIs"],
+    company: "Silicon Valley Tech",
+    education: "B.S. in EECS, UC Berkeley",
+    rate: "$85/hr",
+    status: "Active",
+    qualityScore: 85,
+    atsScore: 82,
+    matchScore: 83,
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
+    resumeText: "SUMMARY: Senior Backend Developer with 8 years building scalable financial tech applications using Java, Spring Boot, and Kafka. EXPERTISE: Java, Spring Boot, Kafka, Redis, MySQL, Docker, AWS S3/EC2. EXPERIENCE: Backend Engineer at FinTech Corp (2019-Present): Built real-time payment processing microservices using Spring Boot and Apache Kafka."
+  },
+  {
+    id: "cand-4",
+    name: "Elena Rostova",
+    email: "elena.r@example.com",
+    phone: "+1 (555) 567-8901",
+    title: "Full Stack Engineer (React & Node)",
+    location: "New York, NY",
+    preferredLocation: "New York / Remote",
+    visa: "H1B",
+    availability: "1 Month",
+    experience: 6.0,
+    primarySkill: "React / Node.js",
+    skills: ["React", "TypeScript", "Node.js", "Express", "PostgreSQL", "GraphQL", "AWS", "Tailwind CSS"],
+    company: "MediaGrid NY",
+    education: "B.S. in Information Systems, NYU",
+    rate: "$75/hr",
+    status: "Active",
+    qualityScore: 89,
+    atsScore: 85,
+    matchScore: 72,
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80",
+    resumeText: "SUMMARY: Full Stack Engineer with 6 years creating responsive web applications and robust backend APIs. EXPERTISE: React, TypeScript, Node.js, PostgreSQL, GraphQL, AWS."
+  },
+  {
+    id: "cand-5",
+    name: "David Kumar",
+    email: "david.kumar@example.com",
+    phone: "+1 (555) 678-9012",
+    title: "Lead Data Engineer & Python Specialist",
+    location: "Chicago, IL",
+    preferredLocation: "Chicago / Remote",
+    visa: "Green Card",
+    availability: "Immediate",
+    experience: 9.0,
+    primarySkill: "Python & Spark",
+    skills: ["Python", "PySpark", "AWS", "Snowflake", "Airflow", "SQL", "Kafka", "Databricks", "Docker"],
+    company: "DataCorp Analytics",
+    education: "M.S. in Data Science, Northwestern University",
+    rate: "$90/hr",
+    status: "Active",
+    qualityScore: 91,
+    atsScore: 90,
+    matchScore: 68,
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
+    resumeText: "SUMMARY: Lead Data Engineer with 9 years building enterprise ETL pipelines and big data lakes. EXPERTISE: Python, PySpark, Snowflake, Apache Airflow, AWS, Databricks."
+  }
+];
+
+const initialJDs = [
+  {
+    id: "jd-1",
+    title: "Senior Enterprise Java & AWS Developer",
+    client: "Apex Financial Corp",
+    department: "Core Engineering",
+    location: "Austin, TX (Hybrid)",
+    experience: "8+ years",
+    employmentType: "Contract (12 Months)",
+    requiredSkills: ["Java", "Spring Boot", "AWS", "Kubernetes", "Microservices"],
+    preferredSkills: ["Terraform", "Docker", "PostgreSQL", "Kafka"],
+    responsibilities: [
+      "Design and develop high-scale microservices using Java and Spring Boot.",
+      "Deploy and manage containerized workloads on AWS EKS using Kubernetes.",
+      "Implement CI/CD pipelines and infrastructure as code using Terraform.",
+      "Collaborate with architects and product managers in an agile environment."
+    ],
+    summary: "Looking for a seasoned Java Architect/Senior Developer with 8+ years experience, expert in Spring Boot, AWS cloud services, and Kubernetes orchestration for enterprise financial systems.",
+    dateAdded: "2026-11-28",
+    status: "Active"
+  },
+  {
+    id: "jd-2",
+    title: "Principal Cloud DevOps Engineer",
+    client: "CloudFirst Solutions",
+    department: "Infrastructure",
+    location: "Seattle, WA (Remote)",
+    experience: "10+ years",
+    employmentType: "Full-Time",
+    requiredSkills: ["AWS", "Kubernetes", "Terraform", "Docker", "Python"],
+    preferredSkills: ["Go", "Prometheus", "Grafana", "CI/CD"],
+    responsibilities: [
+      "Lead cloud infrastructure strategy and multi-region AWS deployments.",
+      "Manage Kubernetes clusters at scale with automated provisioning via Terraform.",
+      "Ensure robust security, compliance, and high availability across all environments."
+    ],
+    summary: "Seeking a Principal Cloud DevOps Engineer with deep expertise in AWS, Kubernetes, and Infrastructure as Code.",
+    dateAdded: "2026-11-27",
+    status: "Active"
+  }
+];
+
+const initialClients = [
+  { id: "cli-1", name: "Apex Financial Corp", contact: "Robert Sterling", email: "robert@apexfin.com", phone: "+1 (555) 111-2233", location: "New York, NY", activeJDs: 3, totalSubmissions: 12 },
+  { id: "cli-2", name: "CloudFirst Solutions", contact: "Amanda Vance", email: "avance@cloudfirst.io", phone: "+1 (555) 222-3344", location: "Seattle, WA", activeJDs: 2, totalSubmissions: 8 },
+  { id: "cli-3", name: "Global Health Systems", contact: "Dr. Marcus Thorne", email: "mthorne@globalhealth.org", phone: "+1 (555) 333-4455", location: "Chicago, IL", activeJDs: 1, totalSubmissions: 5 }
+];
+
+const initialSubmissions = [
+  { id: "sub-1", candidate: "John Doe", client: "Apex Financial Corp", position: "Senior Enterprise Java & AWS Developer", match: 94, status: "Interview Scheduled", date: "2026-11-29", rate: "$95/hr" },
+  { id: "sub-2", candidate: "Sarah Jenkins", client: "CloudFirst Solutions", position: "Principal Cloud DevOps Engineer", match: 89, status: "Submitted", date: "2026-11-28", rate: "$110/hr" },
+  { id: "sub-3", candidate: "Michael Chen", client: "Apex Financial Corp", position: "Senior Enterprise Java & AWS Developer", match: 83, status: "Under Review", date: "2026-11-27", rate: "$85/hr" }
+];
+
+const initialAuditLogs = [
+  { id: "aud-1", user: "Shiva (Admin)", action: "CANDIDATE_CREATED", target: "John Doe", timestamp: "2026-11-30 10:15:22", ip: "192.168.1.45" },
+  { id: "aud-2", user: "Shiva (Admin)", action: "JD_CREATED", target: "Senior Enterprise Java & AWS Developer", timestamp: "2026-11-30 09:42:10", ip: "192.168.1.45" },
+  { id: "aud-3", user: "Anusha (Recruiter)", action: "MATCH_GENERATED", target: "John Doe vs JD-1 (94%)", timestamp: "2026-11-29 16:20:05", ip: "192.168.1.88" },
+  { id: "aud-4", user: "Anusha (Recruiter)", action: "RESUME_TAILORED", target: "John_Doe_Java_AWS_Tailored_v1.pdf", timestamp: "2026-11-29 16:35:12", ip: "192.168.1.88" }
+];
+</script>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo } = React;
+
+// Main App Component
+function App() {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [theme, setTheme] = useState('system');
+  const [candidates, setCandidates] = useState(initialCandidates);
+  const [jds, setJds] = useState(initialJDs);
+  const [clients, setClients] = useState(initialClients);
+  const [submissions, setSubmissions] = useState(initialSubmissions);
+  const [auditLogs, setAuditLogs] = useState(initialAuditLogs);
+
+  // Selected JD for matching
+  const [selectedJdId, setSelectedJdId] = useState('jd-1');
+
+  // Selected Candidate for profile view / tailoring
+  const [selectedCandidate, setSelectedCandidate] = useState(null);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+
+  // Resume Tailoring Studio state
+  const [isTailoringModalOpen, setIsTailoringModalOpen] = useState(false);
+  const [tailorTarget, setTailorTarget] = useState({ candidate: null, jd: null });
+  const [tailoringOptions, setTailoringOptions] = useState({ length: '2 Pages', style: 'ATS Optimized', emphasis: 'Technical Skills' });
+  const [isGeneratingTailored, setIsGeneratingTailored] = useState(false);
+  const [tailoredResult, setTailoredResult] = useState(null);
+
+  // Add Candidate Modal state
+  const [isAddCandidateOpen, setIsAddCandidateOpen] = useState(false);
+  const [newCandidateForm, setNewCandidateForm] = useState({
+    name: '', email: '', phone: '', title: '', location: '', visa: 'H1B', availability: 'Immediate', experience: 5, primarySkill: 'Java', skills: 'Java, Spring Boot, AWS', rate: '$85/hr', resumeText: ''
+  });
+  const [isParsingResume, setIsParsingResume] = useState(false);
+
+  // AI Copilot state
+  const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [copilotQuery, setCopilotQuery] = useState('');
+  const [copilotMessages, setCopilotMessages] = useState([
+    { sender: 'ai', text: 'Hello! I am your AI Recruiting Copilot. Ask me anything about candidates, matching scores, resume tailoring, or submission summaries.' }
+  ]);
+
+  // Toast notification state
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  // Toggle Theme
+  const toggleTheme = () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
+  };
+
+  // Current active JD object
+  const currentJD = useMemo(() => {
+    return jds.find(j => j.id === selectedJdId) || jds[0];
+  }, [selectedJdId, jds]);
+
+  // Computed matching scores against current JD
+  const matchedCandidates = useMemo(() => {
+    return candidates.map(cand => {
+      // Calculate realistic match score based on shared skills with currentJD
+      const required = currentJD.requiredSkills || [];
+      const candSkills = cand.skills || [];
+      const matchedReqs = required.filter(s => candSkills.some(cs => cs.toLowerCase().includes(s.toLowerCase())));
+      const matchPct = Math.min(98, Math.max(55, Math.floor((matchedReqs.length / Math.max(1, required.length)) * 40 + (cand.experience >= 5 ? 35 : 20) + 20)));
+
+      return {
+        ...cand,
+        matchScore: matchPct,
+        strongMatches: matchedReqs,
+        missingSkills: required.filter(s => !matchedReqs.includes(s)),
+        partialMatches: candSkills.filter(s => !required.includes(s)).slice(0, 3)
+      };
+    }).sort((a, b) => b.matchScore - a.matchScore);
+  }, [candidates, currentJD]);
+
+  // Handle Add Candidate Submit
+  const handleAddCandidate = (e) => {
+    e.preventDefault();
+    setIsParsingResume(true);
+    setTimeout(() => {
+      const skillsArr = newCandidateForm.skills.split(',').map(s => s.trim()).filter(Boolean);
+      const newCand = {
+        id: `cand-${Date.now()}`,
+        name: newCandidateForm.name || 'New Candidate',
+        email: newCandidateForm.email || 'candidate@example.com',
+        phone: newCandidateForm.phone || '+1 (555) 000-0000',
+        title: newCandidateForm.title || newCandidateForm.primarySkill + ' Developer',
+        location: newCandidateForm.location || 'Remote',
+        preferredLocation: 'Remote',
+        visa: newCandidateForm.visa,
+        availability: newCandidateForm.availability,
+        experience: parseFloat(newCandidateForm.experience) || 5,
+        primarySkill: newCandidateForm.primarySkill,
+        skills: skillsArr.length ? skillsArr : ['Java', 'AWS', 'Spring Boot'],
+        company: 'Independent / Recent',
+        education: 'B.S. in Computer Science',
+        rate: newCandidateForm.rate || '$80/hr',
+        status: 'Active',
+        qualityScore: 88,
+        atsScore: 86,
+        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+        resumeText: newCandidateForm.resumeText || 'Parsed resume text content...'
+      };
+      setCandidates([newCand, ...candidates]);
+      setIsParsingResume(false);
+      setIsAddCandidateOpen(false);
+      showToast(`Successfully parsed and added candidate: ${newCand.name}!`);
+    }, 1500);
+  };
+
+  // Handle Tailor Resume
+  const handleStartTailoring = (candidate) => {
+    setTailorTarget({ candidate, jd: currentJD });
+    setIsTailoringModalOpen(true);
+  };
+
+  const handleGenerateTailoredResume = () => {
+    setIsGeneratingTailored(true);
+    setTimeout(() => {
+      setIsGeneratingTailored(false);
+      setTailoredResult({
+        version: 'v1.0',
+        title: `${tailorTarget.candidate.name} - Tailored for ${tailorTarget.jd.title}`,
+        summary: `Targeted professional summary emphasizing ${tailorTarget.candidate.primarySkill} and ${tailorTarget.jd.requiredSkills.join(', ')} for ${tailorTarget.jd.client}.`,
+        highlights: tailorTarget.jd.requiredSkills,
+        atsCompatibility: '96%',
+        downloadUrl: '#'
+      });
+      showToast('AI successfully generated tailored resume optimized for ATS!');
+    }, 2000);
+  };
+
+  // Handle Copilot Query
+  const handleSendCopilot = (e) => {
+    e.preventDefault();
+    if (!copilotQuery.trim()) return;
+    const userMsg = copilotQuery;
+    setCopilotMessages(prev => [...prev, { sender: 'user', text: userMsg }]);
+    setCopilotQuery('');
+
+    setTimeout(() => {
+      let aiResp = "I analyzed your workspace. For the active JD (" + currentJD.title + "), John Doe is your strongest match at 94% with 10.5 years of Java and AWS experience.";
+      if (userMsg.toLowerCase().includes('java') || userMsg.toLowerCase().includes('aws')) {
+        aiResp = "Top Java & AWS candidates: 1. John Doe (94% match, 10.5 yrs), 2. Sarah Jenkins (89% match, 12 yrs). Both are available immediately or within 2 weeks.";
+      } else if (userMsg.toLowerCase().includes('email') || userMsg.toLowerCase().includes('submission')) {
+        aiResp = "Generated Submission Email:\n\nSubject: Submission - Senior Java Developer - John Doe (94% Match)\n\nHi Robert,\n\nWe are pleased to submit John Doe for the Senior Java Developer role. John brings 10.5 years of enterprise Java & AWS microservices experience...";
+      }
+      setCopilotMessages(prev => [...prev, { sender: 'ai', text: aiResp }]);
+    }, 1000);
+  };
+
+  return (
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col">
+      {/* Toast Notification */}
+      {toast && (
+        <div className={`fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm font-medium animate-slide-up ${
+          toast.type === 'success' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
+        }`}>
+          <i data-lucide={toast.type === 'success' ? 'check-circle-2' : 'alert-circle'} className="w-5 h-5"></i>
+          {toast.message}
+        </div>
+      )}
+
+      {/* Top Header */}
+      <header className="h-[var(--header-height)] bg-[var(--surface)] border-b border-[var(--border)] px-6 flex items-center justify-between sticky top-0 z-30">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-md">
+              <i data-lucide="cpu" className="w-6 h-6"></i>
+            </div>
+            <div>
+              <h1 className="font-display font-bold text-lg leading-tight">RecruitAI OS</h1>
+              <p className="text-xs text-[var(--text-muted)]">Enterprise Resume Matching & Tailoring</p>
+            </div>
+          </div>
+
+          <div className="hidden md:flex items-center ml-8 bg-[var(--surface-alt)] px-3 py-1.5 rounded-xl border border-[var(--border)] text-sm w-80">
+            <i data-lucide="search" className="w-4 h-4 text-[var(--text-muted)] mr-2"></i>
+            <input
+              type="text"
+              placeholder="Search candidates, JDs, skills (e.g. 'Java AWS')..."
+              className="bg-transparent border-none outline-none w-full text-xs text-[var(--text)] placeholder-[var(--text-muted)]"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsCopilotOpen(true)}
+            className="hidden sm:flex items-center gap-2 bg-gradient-to-r from-indigo-500/10 to-sky-500/10 border border-indigo-500/30 text-indigo-500 px-3.5 py-2 rounded-xl text-xs font-semibold hover:bg-indigo-500/20 transition"
+          >
+            <i data-lucide="bot" className="w-4 h-4 text-indigo-500"></i>
+            AI Recruiter Copilot
+          </button>
+
+          <button
+            onClick={toggleTheme}
+            className="p-2.5 rounded-xl bg-[var(--surface-alt)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] transition"
+            title="Toggle Theme"
+          >
+            <i data-lucide={theme === 'dark' ? 'sun' : 'moon'} className="w-4 h-4"></i>
+          </button>
+
+          <div className="flex items-center gap-3 pl-3 border-l border-[var(--border)]">
+            <img
+              src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80"
+              alt="User"
+              className="w-9 h-9 rounded-full object-cover border border-[var(--border)]"
+            />
+            <div className="hidden lg:block text-left">
+              <div className="text-xs font-semibold">Shiva (Admin)</div>
+              <div className="text-[10px] text-[var(--text-muted)]">Apex Staffing Workspace</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Layout */}
+      <div className="flex-1 flex flex-col md:flex-row">
+        {/* Sidebar Navigation */}
+        <aside className="w-full md:w-64 bg-[var(--surface)] border-r border-[var(--border)] p-4 flex md:flex-col justify-between overflow-x-auto md:overflow-y-auto">
+          <nav className="flex md:flex-col gap-1 w-full">
+            {[
+              { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+              { id: 'candidates', label: 'Candidate Database', icon: 'users' },
+              { id: 'jds', label: 'Job Descriptions', icon: 'file-text' },
+              { id: 'matching', label: 'AI Matching Studio', icon: 'sparkles', badge: matchedCandidates.length },
+              { id: 'pipeline', label: 'Recruitment Pipeline', icon: 'kanban' },
+              { id: 'submissions', label: 'Submissions', icon: 'send' },
+              { id: 'clients', label: 'Client Database', icon: 'building-2' },
+              { id: 'analytics', label: 'Analytics & AI Usage', icon: 'bar-chart-3' },
+              { id: 'admin', label: 'Admin Portal & Audit', icon: 'shield-check' },
+              { id: 'settings', label: 'System Settings', icon: 'settings' }
+            ].map(item => (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition ${
+                  activeTab === item.id
+                    ? 'bg-[var(--primary)] text-white shadow-md'
+                    : 'text-[var(--text-muted)] hover:bg-[var(--surface-alt)] hover:text-[var(--text)]'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <i data-lucide={item.icon} className="w-4 h-4"></i>
+                  <span className="whitespace-nowrap">{item.label}</span>
+                </div>
+                {item.badge && (
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                    activeTab === item.id ? 'bg-white/20 text-white' : 'bg-sky-500/10 text-sky-500'
+                  }`}>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
+
+          <div className="hidden md:block mt-6 p-3 rounded-2xl bg-[var(--surface-alt)] border border-[var(--border)]">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">AI Storage & Tokens</span>
+              <span className="text-[11px] text-emerald-500 font-bold">42 GB / 100 GB</span>
+            </div>
+            <div className="w-full bg-[var(--border)] h-2 rounded-full overflow-hidden">
+              <div className="bg-sky-500 h-full rounded-full w-[42%]"></div>
+            </div>
+            <p className="text-[10px] text-[var(--text-muted)] mt-2">1,245,000 tokens used this month ($37.40)</p>
+          </div>
+        </aside>
+
+        {/* Content Area */}
+        <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
+          {/* ================= DASHBOARD TAB ================= */}
+          {activeTab === 'dashboard' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-display font-bold">Recruiter Command Center</h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">Real-time overview of candidate pipelines, active JDs, and AI matching analytics.</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setIsAddCandidateOpen(true)}
+                    className="bg-[var(--primary)] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg hover:bg-[var(--primary-hover)] transition flex items-center gap-2"
+                  >
+                    <i data-lucide="user-plus" className="w-4 h-4"></i>
+                    + Add Candidate
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('matching')}
+                    className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg hover:opacity-90 transition flex items-center gap-2"
+                  >
+                    <i data-lucide="sparkles" className="w-4 h-4"></i>
+                    Find Best Candidates
+                  </button>
+                </div>
+              </div>
+
+              {/* Stats Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  { label: 'Total Candidates', value: candidates.length, change: '+18 this week', icon: 'users', color: 'text-sky-500', bg: 'bg-sky-500/10' },
+                  { label: 'Active Job Descriptions', value: jds.length, change: '2 urgent openings', icon: 'file-text', color: 'text-indigo-500', bg: 'bg-indigo-500/10' },
+                  { label: 'Resumes Tailored by AI', value: '38', change: '96% ATS avg score', icon: 'wand-2', color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+                  { label: 'Client Submissions', value: submissions.length, change: '3 interviews scheduled', icon: 'send', color: 'text-amber-500', bg: 'bg-amber-500/10' },
+                ].map((stat, i) => (
+                  <div key={i} className="bg-[var(--surface)] p-5 rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)] flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-[var(--text-muted)] font-medium">{stat.label}</p>
+                      <h3 className="text-2xl font-display font-bold mt-1">{stat.value}</h3>
+                      <p className="text-[11px] text-emerald-500 font-medium mt-1">{stat.change}</p>
+                    </div>
+                    <div className={`w-12 h-12 rounded-2xl ${stat.bg} ${stat.color} flex items-center justify-center`}>
+                      <i data-lucide={stat.icon} className="w-6 h-6"></i>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Active JD Selector & Quick Match Preview */}
+              <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-[var(--border)]">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/10 text-sky-500 uppercase tracking-wider">Active Position</span>
+                      <h3 className="text-lg font-display font-bold">{currentJD.title}</h3>
+                    </div>
+                    <p className="text-xs text-[var(--text-muted)] mt-1">{currentJD.client} • {currentJD.location} • {currentJD.experience} Required</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={selectedJdId}
+                      onChange={(e) => setSelectedJdId(e.target.value)}
+                      className="bg-[var(--surface-alt)] border border-[var(--border)] text-xs rounded-xl px-3 py-2 outline-none"
+                    >
+                      {jds.map(j => (
+                        <option key={j.id} value={j.id}>{j.title} ({j.client})</option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={() => setActiveTab('matching')}
+                      className="bg-[var(--primary)] text-white px-3.5 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--primary-hover)] transition"
+                    >
+                      View AI Match Results →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 space-y-4">
+                    <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Top Matched Candidates for this JD</h4>
+                    <div className="space-y-3">
+                      {matchedCandidates.slice(0, 3).map((cand, idx) => (
+                        <div key={cand.id} className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--surface-alt)] border border-[var(--border)] hover:border-sky-500/50 transition">
+                          <div className="flex items-center gap-3">
+                            <span className="text-sm font-display font-bold text-[var(--text-muted)] w-5">#{idx + 1}</span>
+                            <img src={cand.avatar} alt={cand.name} className="w-10 h-10 rounded-full object-cover border" />
+                            <div>
+                              <div className="text-xs font-bold">{cand.name}</div>
+                              <div className="text-[11px] text-[var(--text-muted)]">{cand.title} • {cand.experience} yrs • {cand.visa}</div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className="text-right">
+                              <span className="text-sm font-display font-bold text-emerald-500">{cand.matchScore}% Match</span>
+                              <div className="text-[10px] text-[var(--text-muted)]">{cand.strongMatches.length} strong skills</div>
+                            </div>
+                            <button
+                              onClick={() => { setSelectedCandidate(cand); setIsProfileModalOpen(true); }}
+                              className="px-3 py-1.5 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] text-xs font-semibold hover:bg-[var(--primary)]/20 transition"
+                            >
+                              View Profile
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-[var(--surface-alt)] p-4 rounded-2xl border border-[var(--border)] flex flex-col justify-between">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-3">JD Required Skills Breakdown</h4>
+                      <div className="flex flex-wrap gap-1.5 mb-4">
+                        {currentJD.requiredSkills.map((skill, i) => (
+                          <span key={i} className="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 font-medium border border-emerald-500/20">
+                            ✓ {skill}
+                          </span>
+                        ))}
+                        {currentJD.preferredSkills.map((skill, i) => (
+                          <span key={i} className="text-xs px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-600 font-medium border border-sky-500/20">
+                            ★ {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleStartTailoring(matchedCandidates[0])}
+                      className="w-full bg-gradient-to-r from-indigo-500 to-sky-600 text-white py-2.5 rounded-xl text-xs font-semibold shadow-md hover:opacity-90 transition flex items-center justify-center gap-2"
+                    >
+                      <i data-lucide="wand-2" className="w-4 h-4"></i>
+                      Tailor Top Resume for JD
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================= CANDIDATES TAB ================= */}
+          {activeTab === 'candidates' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-display font-bold">Candidate Database</h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">Manage all parsed candidate resumes, embeddings, visa status, and recruiter notes.</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setIsAddCandidateOpen(true)}
+                    className="bg-[var(--primary)] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg hover:bg-[var(--primary-hover)] transition flex items-center gap-2"
+                  >
+                    <i data-lucide="user-plus" className="w-4 h-4"></i>
+                    + Add Candidate
+                  </button>
+                </div>
+              </div>
+
+              {/* Filters & Search */}
+              <div className="bg-[var(--surface)] p-4 rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)] flex flex-wrap gap-3 items-center justify-between">
+                <div className="flex items-center gap-2 flex-1 min-w-[280px] bg-[var(--surface-alt)] px-3 py-2 rounded-xl border border-[var(--border)]">
+                  <i data-lucide="search" className="w-4 h-4 text-[var(--text-muted)]"></i>
+                  <input type="text" placeholder="Search by name, skill, location, visa..." className="bg-transparent border-none outline-none text-xs w-full" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <select className="bg-[var(--surface-alt)] border border-[var(--border)] text-xs rounded-xl px-3 py-2 outline-none">
+                    <option>All Primary Skills</option>
+                    <option>Java</option>
+                    <option>AWS & Kubernetes</option>
+                    <option>Python</option>
+                    <option>React</option>
+                  </select>
+                  <select className="bg-[var(--surface-alt)] border border-[var(--border)] text-xs rounded-xl px-3 py-2 outline-none">
+                    <option>All Visa Types</option>
+                    <option>H1B</option>
+                    <option>Green Card</option>
+                    <option>Citizen</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Candidates Table */}
+              <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)] overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-[var(--border)] bg-[var(--surface-alt)] text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                        <th className="p-4">Candidate</th>
+                        <th className="p-4">Primary Skill</th>
+                        <th className="p-4">Experience</th>
+                        <th className="p-4">Visa / Location</th>
+                        <th className="p-4">Rate</th>
+                        <th className="p-4">ATS / Quality</th>
+                        <th className="p-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)] text-xs">
+                      {candidates.map(cand => (
+                        <tr key={cand.id} className="hover:bg-[var(--surface-alt)]/50 transition">
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <img src={cand.avatar} alt={cand.name} className="w-9 h-9 rounded-full object-cover border" />
+                              <div>
+                                <div className="font-bold text-[var(--text)]">{cand.name}</div>
+                                <div className="text-[11px] text-[var(--text-muted)]">{cand.title}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <span className="px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-600 font-medium border border-sky-500/20">
+                              {cand.primarySkill}
+                            </span>
+                          </td>
+                          <td className="p-4 font-medium">{cand.experience} yrs</td>
+                          <td className="p-4">
+                            <div>{cand.visa}</div>
+                            <div className="text-[10px] text-[var(--text-muted)]">{cand.location}</div>
+                          </td>
+                          <td className="p-4 font-semibold text-emerald-600">{cand.rate}</td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-2">
+                              <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 font-bold text-[11px]">ATS {cand.atsScore}%</span>
+                              <span className="text-[10px] text-[var(--text-muted)]">Qual {cand.qualityScore}</span>
+                            </div>
+                          </td>
+                          <td className="p-4 text-right space-x-2">
+                            <button
+                              onClick={() => { setSelectedCandidate(cand); setIsProfileModalOpen(true); }}
+                              className="px-3 py-1.5 rounded-lg bg-[var(--surface-alt)] border border-[var(--border)] font-semibold hover:bg-[var(--primary)] hover:text-white transition"
+                            >
+                              Profile
+                            </button>
+                            <button
+                              onClick={() => handleStartTailoring(cand)}
+                              className="px-3 py-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 font-semibold hover:bg-indigo-500 hover:text-white transition"
+                            >
+                              Tailor
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================= AI MATCHING STUDIO TAB ================= */}
+          {activeTab === 'matching' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-display font-bold">AI Candidate Matching Studio</h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">Multi-factor semantic vector search & explainable skill matching against job descriptions.</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <select
+                    value={selectedJdId}
+                    onChange={(e) => setSelectedJdId(e.target.value)}
+                    className="bg-[var(--surface)] border border-[var(--border)] text-xs rounded-xl px-4 py-2.5 outline-none font-semibold shadow-sm"
+                  >
+                    {jds.map(j => (
+                      <option key={j.id} value={j.id}>Target JD: {j.title} ({j.client})</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Match Overview Banner */}
+              <div className="bg-gradient-to-r from-sky-600 to-indigo-700 text-white p-6 rounded-2xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+                <div>
+                  <span className="px-2.5 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider">AI Weighted Scoring Active</span>
+                  <h3 className="text-xl font-display font-bold mt-2">{currentJD.title}</h3>
+                  <p className="text-xs text-sky-100 mt-1">{currentJD.summary}</p>
+                </div>
+                <div className="flex items-center gap-4 bg-white/10 px-6 py-4 rounded-2xl backdrop-blur-md border border-white/20">
+                  <div className="text-center">
+                    <div className="text-2xl font-display font-bold">{matchedCandidates.length}</div>
+                    <div className="text-[10px] text-sky-200">Candidates Analyzed</div>
+                  </div>
+                  <div className="h-8 w-px bg-white/20"></div>
+                  <div className="text-center">
+                    <div className="text-2xl font-display font-bold text-emerald-300">94%</div>
+                    <div className="text-[10px] text-sky-200">Top Match Score</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Ranked Candidate Match Results */}
+              <div className="space-y-4">
+                {matchedCandidates.map((cand, idx) => (
+                  <div key={cand.id} className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                    <div className="flex items-start gap-4">
+                      <div className="text-center">
+                        <span className="text-sm font-display font-bold text-[var(--text-muted)]">#{idx + 1}</span>
+                        <div className={`mt-2 w-16 h-16 rounded-2xl flex items-center justify-center font-display font-bold text-lg shadow-inner ${
+                          cand.matchScore >= 90 ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20' :
+                          cand.matchScore >= 80 ? 'bg-sky-500/10 text-sky-600 border border-sky-500/20' : 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
+                        }`}>
+                          {cand.matchScore}%
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-3">
+                          <h4 className="font-display font-bold text-base">{cand.name}</h4>
+                          <span className="text-xs text-[var(--text-muted)]">• {cand.title}</span>
+                          <span className="px-2 py-0.5 rounded bg-sky-500/10 text-sky-500 text-[10px] font-bold">{cand.visa}</span>
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)]">{cand.experience} Years Exp • {cand.location} • Rate: <strong className="text-[var(--text)]">{cand.rate}</strong></p>
+
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {cand.strongMatches.map((skill, i) => (
+                            <span key={i} className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 font-medium">
+                              ✓ {skill}
+                            </span>
+                          ))}
+                          {cand.missingSkills.map((skill, i) => (
+                            <span key={i} className="text-[11px] px-2 py-0.5 rounded bg-red-500/10 text-red-600 font-medium line-through">
+                              ✗ {skill}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 w-full lg:w-auto justify-end pt-4 lg:pt-0 border-t lg:border-t-0 border-[var(--border)]">
+                      <button
+                        onClick={() => { setSelectedCandidate(cand); setIsProfileModalOpen(true); }}
+                        className="px-4 py-2 rounded-xl bg-[var(--surface-alt)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--primary)] hover:text-white transition"
+                      >
+                        Detailed Comparison
+                      </button>
+                      <button
+                        onClick={() => handleStartTailoring(cand)}
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-600 text-white text-xs font-semibold shadow-md hover:opacity-90 transition flex items-center gap-2"
+                      >
+                        <i data-lucide="wand-2" className="w-4 h-4"></i>
+                        Tailor Resume
+                      </button>
+                      <button
+                        onClick={() => showToast(`Candidate ${cand.name} successfully submitted to ${currentJD.client}!`)}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold shadow-md hover:bg-emerald-700 transition"
+                      >
+                        Submit Candidate
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ================= PIPELINE TAB ================= */}
+          {activeTab === 'pipeline' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-display font-bold">Recruitment Kanban Pipeline</h2>
+                <p className="text-xs text-[var(--text-muted)] mt-1">Track candidates across stages from initial sourcing to placement.</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                {[
+                  { title: 'Sourced / Matched', count: 5, color: 'border-sky-500', candidates: ['John Doe', 'Sarah Jenkins'] },
+                  { title: 'Resume Tailored', count: 3, color: 'border-indigo-500', candidates: ['John Doe', 'Michael Chen'] },
+                  { title: 'Submitted to Client', count: 3, color: 'border-amber-500', candidates: ['John Doe', 'Sarah Jenkins', 'Michael Chen'] },
+                  { title: 'Interviewing / Placed', count: 2, color: 'border-emerald-500', candidates: ['John Doe (Interview Scheduled)'] }
+                ].map((col, idx) => (
+                  <div key={idx} className={`bg-[var(--surface)] p-4 rounded-2xl border-t-4 ${col.color} border border-[var(--border)] shadow-[var(--card-shadow)] space-y-3`}>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold uppercase tracking-wider">{col.title}</h3>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--surface-alt)] font-bold">{col.count}</span>
+                    </div>
+                    <div className="space-y-2">
+                      {col.candidates.map((c, i) => (
+                        <div key={i} className="p-3 rounded-xl bg-[var(--surface-alt)] border border-[var(--border)] text-xs font-semibold cursor-grab hover:shadow-md transition">
+                          {c}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ================= SUBMISSIONS TAB ================= */}
+          {activeTab === 'submissions' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-display font-bold">Client Submissions & Tracking</h2>
+                <p className="text-xs text-[var(--text-muted)] mt-1">Monitor all submissions, interview feedback, rates, and placements.</p>
+              </div>
+
+              <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)] overflow-hidden">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] bg-[var(--surface-alt)] text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                      <th className="p-4">Candidate</th>
+                      <th className="p-4">Client</th>
+                      <th className="p-4">Position</th>
+                      <th className="p-4">Match %</th>
+                      <th className="p-4">Rate</th>
+                      <th className="p-4">Status</th>
+                      <th className="p-4 text-right">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)] text-xs">
+                    {submissions.map(sub => (
+                      <tr key={sub.id} className="hover:bg-[var(--surface-alt)]/50 transition">
+                        <td className="p-4 font-bold">{sub.candidate}</td>
+                        <td className="p-4 text-[var(--text-muted)]">{sub.client}</td>
+                        <td className="p-4">{sub.position}</td>
+                        <td className="p-4 font-bold text-emerald-600">{sub.match}%</td>
+                        <td className="p-4 font-semibold">{sub.rate}</td>
+                        <td className="p-4">
+                          <span className="px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 font-bold text-[11px]">
+                            {sub.status}
+                          </span>
+                        </td>
+                        <td className="p-4 text-right text-[var(--text-muted)]">{sub.date}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ================= ADMIN PORTAL TAB ================= */}
+          {activeTab === 'admin' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-display font-bold">Admin Portal & Security Audit Log</h2>
+                <p className="text-xs text-[var(--text-muted)] mt-1">Tenant management, RBAC, AI token usage analytics, and system health.</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display font-bold text-sm">System Health</h3>
+                    <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 text-[10px] font-bold">100% Operational</span>
+                  </div>
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between py-1 border-b border-[var(--border)]">
+                      <span className="text-[var(--text-muted)]">PostgreSQL & pgvector</span>
+                      <span className="font-semibold text-emerald-500">Healthy (2ms)</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[var(--border)]">
+                      <span className="text-[var(--text-muted)]">BullMQ Redis Workers</span>
+                      <span className="font-semibold text-emerald-500">Active (0 queue backlog)</span>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span className="text-[var(--text-muted)]">S3 Storage Slices</span>
+                      <span className="font-semibold text-sky-500">42GB / 100GB</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)] space-y-4">
+                  <h3 className="font-display font-bold text-sm">AI Matching Weights Configuration</h3>
+                  <div className="space-y-3 text-xs">
+                    {[
+                      { label: 'Required Skills', weight: 35 },
+                      { label: 'Experience Level', weight: 20 },
+                      { label: 'Responsibilities', weight: 15 },
+                      { label: 'Technical Stack', weight: 15 },
+                    ].map((w, i) => (
+                      <div key={i} className="flex items-center justify-between">
+                        <span className="text-[var(--text-muted)]">{w.label}</span>
+                        <div className="flex items-center gap-2">
+                          <input type="range" min="0" max="100" defaultValue={w.weight} className="w-24 accent-sky-500" />
+                          <span className="font-bold w-8 text-right">{w.weight}%</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)] space-y-4">
+                  <h3 className="font-display font-bold text-sm">Quick Admin Actions</h3>
+                  <div className="space-y-2">
+                    <button onClick={() => showToast('New invitation link generated successfully!')} className="w-full py-2 px-3 rounded-xl bg-[var(--surface-alt)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--primary)] hover:text-white transition text-left flex items-center justify-between">
+                      <span>Invite New Recruiter</span>
+                      <i data-lucide="user-plus" className="w-4 h-4"></i>
+                    </button>
+                    <button onClick={() => showToast('Database backup snapshot created successfully!')} className="w-full py-2 px-3 rounded-xl bg-[var(--surface-alt)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--primary)] hover:text-white transition text-left flex items-center justify-between">
+                      <span>Trigger Database Backup</span>
+                      <i data-lucide="database" className="w-4 h-4"></i>
+                    </button>
+                    <button onClick={() => showToast('AI token usage report exported to CSV!')} className="w-full py-2 px-3 rounded-xl bg-[var(--surface-alt)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--primary)] hover:text-white transition text-left flex items-center justify-between">
+                      <span>Export AI Audit Report</span>
+                      <i data-lucide="download" className="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Audit Logs Table */}
+              <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)] overflow-hidden">
+                <div className="p-4 border-b border-[var(--border)] bg-[var(--surface-alt)]">
+                  <h3 className="font-display font-bold text-sm">Security & Activity Audit Log</h3>
+                </div>
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                      <th className="p-4">User</th>
+                      <th className="p-4">Action</th>
+                      <th className="p-4">Target / Details</th>
+                      <th className="p-4">IP Address</th>
+                      <th className="p-4 text-right">Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)] text-xs">
+                    {auditLogs.map(log => (
+                      <tr key={log.id} className="hover:bg-[var(--surface-alt)]/50 transition">
+                        <td className="p-4 font-bold">{log.user}</td>
+                        <td className="p-4">
+                          <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 font-mono text-[10px] font-bold">
+                            {log.action}
+                          </span>
+                        </td>
+                        <td className="p-4 text-[var(--text)]">{log.target}</td>
+                        <td className="p-4 font-mono text-[var(--text-muted)]">{log.ip}</td>
+                        <td className="p-4 text-right text-[var(--text-muted)]">{log.timestamp}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ================= SETTINGS TAB ================= */}
+          {activeTab === 'settings' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-display font-bold">System & Branding Settings</h2>
+                <p className="text-xs text-[var(--text-muted)] mt-1">Configure company branding, file upload limits, and default resume formats.</p>
+              </div>
+
+              <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] shadow-[var(--card-shadow)] max-w-2xl space-y-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[var(--text-muted)] uppercase">Company / Workspace Name</label>
+                  <input type="text" defaultValue="Apex Staffing & Enterprise Solutions" className="w-full bg-[var(--surface-alt)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-xs outline-none" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[var(--text-muted)] uppercase">Primary Brand Color</label>
+                  <div className="flex items-center gap-3">
+                    <input type="color" defaultValue="#0284c7" className="w-12 h-10 rounded-lg cursor-pointer border border-[var(--border)] bg-transparent" />
+                    <span className="font-mono text-xs">#0284c7</span>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[var(--text-muted)] uppercase">Max File Upload Size (MB)</label>
+                  <input type="number" defaultValue="50" className="w-full bg-[var(--surface-alt)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-xs outline-none" />
+                </div>
+                <button onClick={() => showToast('Settings saved successfully!')} className="bg-[var(--primary)] text-white px-5 py-2.5 rounded-xl text-xs font-semibold shadow-md hover:bg-[var(--primary-hover)] transition">
+                  Save Changes
+                </button>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* ================= MODALS ================= */}
+
+      {/* Add Candidate Modal */}
+      {isAddCandidateOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 w-full max-w-xl shadow-2xl space-y-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center">
+                  <i data-lucide="user-plus" className="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 className="font-display font-bold text-lg">Add New Candidate</h3>
+                  <p className="text-xs text-[var(--text-muted)]">Upload resume file or enter details manually. AI will parse instantly.</p>
+                </div>
+              </div>
+              <button onClick={() => setIsAddCandidateOpen(false)} className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                <i data-lucide="x" className="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <form onSubmit={handleAddCandidate} className="space-y-4">
+              <div className="border-2 border-dashed border-[var(--border)] rounded-2xl p-6 text-center bg-[var(--surface-alt)] hover:border-sky-500 transition cursor-pointer">
+                <i data-lucide="upload-cloud" className="w-10 h-10 text-[var(--text-muted)] mx-auto mb-2"></i>
+                <div className="text-xs font-semibold">Drop candidate resume (PDF, DOCX, TXT) here</div>
+                <div className="text-[10px] text-[var(--text-muted)] mt-1">Automatic AI parsing will extract skills, experience, and generate vector embeddings</div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Alex Morgan"
+                    value={newCandidateForm.name}
+                    onChange={(e) => setNewCandidateForm({...newCandidateForm, name: e.target.value})}
+                    className="w-full bg-[var(--surface-alt)] border border-[var(--border)] rounded-xl px-3.5 py-2 text-xs outline-none mt-1"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="alex@example.com"
+                    value={newCandidateForm.email}
+                    onChange={(e) => setNewCandidateForm({...newCandidateForm, email: e.target.value})}
+                    className="w-full bg-[var(--surface-alt)] border border-[var(--border)] rounded-xl px-3.5 py-2 text-xs outline-none mt-1"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Primary Skill</label>
+                  <input
+                    type="text"
+                    value={newCandidateForm.primarySkill}
+                    onChange={(e) => setNewCandidateForm({...newCandidateForm, primarySkill: e.target.value})}
+                    className="w-full bg-[var(--surface-alt)] border border-[var(--border)] rounded-xl px-3.5 py-2 text-xs outline-none mt-1"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Experience (Years)</label>
+                  <input
+                    type="number"
+                    value={newCandidateForm.experience}
+                    onChange={(e) => setNewCandidateForm({...newCandidateForm, experience: e.target.value})}
+                    className="w-full bg-[var(--surface-alt)] border border-[var(--border)] rounded-xl px-3.5 py-2 text-xs outline-none mt-1"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Visa Status</label>
+                  <select
+                    value={newCandidateForm.visa}
+                    onChange={(e) => setNewCandidateForm({...newCandidateForm, visa: e.target.value})}
+                    className="w-full bg-[var(--surface-alt)] border border-[var(--border)] rounded-xl px-3.5 py-2 text-xs outline-none mt-1"
+                  >
+                    <option>H1B</option>
+                    <option>Green Card</option>
+                    <option>Citizen</option>
+                    <option>OPT / EAD</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Skills (Comma separated)</label>
+                <input
+                  type="text"
+                  value={newCandidateForm.skills}
+                  onChange={(e) => setNewCandidateForm({...newCandidateForm, skills: e.target.value})}
+                  className="w-full bg-[var(--surface-alt)] border border-[var(--border)] rounded-xl px-3.5 py-2 text-xs outline-none mt-1"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-[var(--border)]">
+                <button
+                  type="button"
+                  onClick={() => setIsAddCandidateOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-[var(--surface-alt)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--border)] transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isParsingResume}
+                  className="px-5 py-2 rounded-xl bg-[var(--primary)] text-white text-xs font-semibold shadow-md hover:bg-[var(--primary-hover)] transition flex items-center gap-2"
+                >
+                  {isParsingResume ? (
+                    <>
+                      <i data-lucide="loader-2" className="w-4 h-4 animate-spin"></i>
+                      AI Parsing & Embedding...
+                    </>
+                  ) : (
+                    'Save Candidate Profile'
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Candidate Profile / Comparison Modal */}
+      {isProfileModalOpen && selectedCandidate && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl space-y-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
+              <div className="flex items-center gap-4">
+                <img src={selectedCandidate.avatar} alt={selectedCandidate.name} className="w-14 h-14 rounded-full object-cover border-2 border-sky-500" />
+                <div>
+                  <h3 className="font-display font-bold text-xl">{selectedCandidate.name}</h3>
+                  <p className="text-xs text-[var(--text-muted)]">{selectedCandidate.title} • {selectedCandidate.location} • Visa: <strong className="text-[var(--text)]">{selectedCandidate.visa}</strong></p>
+                </div>
+              </div>
+              <button onClick={() => setIsProfileModalOpen(false)} className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                <i data-lucide="x" className="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-[var(--surface-alt)] p-4 rounded-2xl border border-[var(--border)] text-center">
+                <span className="text-xs text-[var(--text-muted)]">Match Score vs JD</span>
+                <div className="text-2xl font-display font-bold text-emerald-500 mt-1">{selectedCandidate.matchScore || 94}%</div>
+              </div>
+              <div className="bg-[var(--surface-alt)] p-4 rounded-2xl border border-[var(--border)] text-center">
+                <span className="text-xs text-[var(--text-muted)]">ATS Compatibility</span>
+                <div className="text-2xl font-display font-bold text-sky-500 mt-1">{selectedCandidate.atsScore}%</div>
+              </div>
+              <div className="bg-[var(--surface-alt)] p-4 rounded-2xl border border-[var(--border)] text-center">
+                <span className="text-xs text-[var(--text-muted)]">Expected Rate</span>
+                <div className="text-2xl font-display font-bold text-indigo-500 mt-1">{selectedCandidate.rate}</div>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Verified Skills & Technical Stack</h4>
+              <div className="flex flex-wrap gap-2">
+                {selectedCandidate.skills.map((skill, i) => (
+                  <span key={i} className="px-3 py-1 rounded-xl bg-sky-500/10 text-sky-600 font-medium text-xs border border-sky-500/20">
+                    ✓ {skill}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">AI Parsed Resume Text & Evidence</h4>
+              <div className="p-4 rounded-2xl bg-[var(--surface-alt)] border border-[var(--border)] text-xs font-mono text-[var(--text-muted)] max-h-48 overflow-y-auto leading-relaxed">
+                {selectedCandidate.resumeText}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4 border-t border-[var(--border)]">
+              <button
+                onClick={() => { setIsProfileModalOpen(false); handleStartTailoring(selectedCandidate); }}
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-600 text-white text-xs font-semibold shadow-md hover:opacity-90 transition flex items-center gap-2"
+              >
+                <i data-lucide="wand-2" className="w-4 h-4"></i>
+                Tailor Resume for JD
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Resume Tailoring Modal */}
+      {isTailoringModalOpen && tailorTarget.candidate && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 w-full max-w-2xl shadow-2xl space-y-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+                  <i data-lucide="wand-2" className="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 className="font-display font-bold text-lg">AI Resume Tailoring Studio</h3>
+                  <p className="text-xs text-[var(--text-muted)]">Tailoring resume for: <strong className="text-[var(--text)]">{tailorTarget.candidate.name}</strong> vs <strong className="text-[var(--text)]">{tailorTarget.jd?.title}</strong></p>
+                </div>
+              </div>
+              <button onClick={() => setIsTailoringModalOpen(false)} className="text-[var(--text-muted)] hover:text-[var(--text)]">
+                <i data-lucide="x" className="w-5 h-5"></i>
+              </button>
+            </div>
+
+            {!tailoredResult ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Target Resume Length</label>
+                    <select
+                      value={tailoringOptions.length}
+                      onChange={(e) => setTailoringOptions({...tailoringOptions, length: e.target.value})}
+                      className="w-full bg-[var(--surface-alt)] border border-[var(--border)] rounded-xl px-3.5 py-2 text-xs outline-none mt-1"
+                    >
+                      <option>1 Page</option>
+                      <option>2 Pages</option>
+                      <option>3 Pages</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Resume Style / Tone</label>
+                    <select
+                      value={tailoringOptions.style}
+                      onChange={(e) => setTailoringOptions({...tailoringOptions, style: e.target.value})}
+                      className="w-full bg-[var(--surface-alt)] border border-[var(--border)] rounded-xl px-3.5 py-2 text-xs outline-none mt-1"
+                    >
+                      <option>ATS Optimized</option>
+                      <option>Professional</option>
+                      <option>Technical Executive</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[var(--surface-alt)] border border-[var(--border)] space-y-2">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">AI Tailoring Rules Enforced:</div>
+                  <ul className="text-xs text-[var(--text-muted)] space-y-1 list-disc pl-4">
+                    <li>Prioritize relevant experience matching JD required keywords</li>
+                    <li>Reorganize technical skills to highlight requested stack</li>
+                    <li>Never fabricate companies, job titles, or dates</li>
+                    <li>Ensure 95%+ ATS keyword compatibility</li>
+                  </ul>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4 border-t border-[var(--border)]">
+                  <button
+                    onClick={() => setIsTailoringModalOpen(false)}
+                    className="px-4 py-2 rounded-xl bg-[var(--surface-alt)] border border-[var(--border)] text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleGenerateTailoredResume}
+                    disabled={isGeneratingTailored}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-600 text-white text-xs font-semibold shadow-lg hover:opacity-90 transition flex items-center gap-2"
+                  >
+                    {isGeneratingTailored ? (
+                      <>
+                        <i data-lucide="loader-2" className="w-4 h-4 animate-spin"></i>
+                        Generating Tailored Resume...
+                      </>
+                    ) : (
+                      'Generate Tailored Resume'
+                    )}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <i data-lucide="check-circle" className="w-5 h-5"></i>
+                    <span className="text-xs font-bold">Tailored Resume Successfully Created! (ATS Compatibility: {tailoredResult.atsCompatibility})</span>
+                  </div>
+                  <span className="text-xs font-mono font-bold">{tailoredResult.version}</span>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[var(--surface-alt)] border border-[var(--border)] space-y-3">
+                  <h4 className="font-display font-bold text-sm">{tailoredResult.title}</h4>
+                  <p className="text-xs text-[var(--text-muted)]">{tailoredResult.summary}</p>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4 border-t border-[var(--border)]">
+                  <button
+                    onClick={() => showToast('Downloaded Tailored Resume PDF successfully!')}
+                    className="px-4 py-2.5 rounded-xl bg-[var(--primary)] text-white text-xs font-semibold shadow-md flex items-center gap-2"
+                  >
+                    <i data-lucide="download" className="w-4 h-4"></i>
+                    Download PDF
+                  </button>
+                  <button
+                    onClick={() => showToast('Downloaded Tailored Resume DOCX successfully!')}
+                    className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold shadow-md flex items-center gap-2"
+                  >
+                    <i data-lucide="file-text" className="w-4 h-4"></i>
+                    Download DOCX
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* AI Copilot Drawer */}
+      {isCopilotOpen && (
+        <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[var(--surface)] border-l border-[var(--border)] shadow-2xl flex flex-col animate-slide-down">
+          <div className="p-4 border-b border-[var(--border)] flex items-center justify-between bg-[var(--surface-alt)]">
+            <div className="flex items-center gap-2">
+              <i data-lucide="bot" className="w-5 h-5 text-indigo-500"></i>
+              <h3 className="font-display font-bold text-sm">AI Recruiter Copilot</h3>
+            </div>
+            <button onClick={() => setIsCopilotOpen(false)} className="text-[var(--text-muted)] hover:text-[var(--text)]">
+              <i data-lucide="x" className="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div className="flex-1 p-4 overflow-y-auto space-y-3">
+            {copilotMessages.map((msg, idx) => (
+              <div key={idx} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-[85%] p-3.5 rounded-2xl text-xs leading-relaxed ${
+                  msg.sender === 'user'
+                    ? 'bg-[var(--primary)] text-white rounded-br-none'
+                    : 'bg-[var(--surface-alt)] border border-[var(--border)] text-[var(--text)] rounded-bl-none'
+                }`}>
+                  {msg.text}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={handleSendCopilot} className="p-4 border-t border-[var(--border)] bg-[var(--surface-alt)] flex gap-2">
+            <input
+              type="text"
+              placeholder="Ask AI (e.g. 'Find best 5 Java candidates')..."
+              value={copilotQuery}
+              onChange={(e) => setCopilotQuery(e.target.value)}
+              className="flex-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-xs outline-none"
+            />
+            <button type="submit" className="bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-xs font-semibold hover:bg-indigo-700 transition">
+              Send
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Render App
+ReactDOM.render(<App />, document.getElementById('root'));
+
+// Initialize Lucide icons after render
+setTimeout(() => {
+  if (window.lucide) {
+    window.lucide.createIcons();
+  }
+}, 100);
+</script>
+</body>
+</html>
