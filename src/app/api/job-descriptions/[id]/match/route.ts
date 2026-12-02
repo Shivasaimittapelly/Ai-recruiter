@@ -83,6 +83,10 @@ export async function POST(
       weights: data.weights,
     });
 
+    if (!job) {
+      return NextResponse.json({ error: 'Failed to enqueue matching job' }, { status: 500 });
+    }
+
     // Audit log
     await prisma.auditLog.create({
       data: {
