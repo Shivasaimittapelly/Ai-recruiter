@@ -17,6 +17,80 @@ const SKILL_LEXICON = [
   'figma', 'ui/ux', 'qa', 'selenium', 'cypress', 'kafka', 'rabbitmq', 'spark', 'hadoop',
 ];
 
+// Related/transferable skill groups for partial matching
+const RELATED_SKILLS: Record<string, string[]> = {
+  'react': ['next.js', 'jsx', 'redux', 'context api', 'hooks'],
+  'next.js': ['react', 'vercel', 'ssr', 'ssg', 'app router'],
+  'node.js': ['express', 'npm', 'yarn', 'typescript', 'javascript'],
+  'express': ['node.js', 'middleware', 'rest api', 'routing'],
+  'typescript': ['javascript', 'node.js', 'react', 'type safety'],
+  'python': ['django', 'flask', 'fastapi', 'pandas', 'numpy', 'pytorch', 'tensorflow'],
+  'django': ['python', 'orm', 'rest framework', 'migrations'],
+  'flask': ['python', 'wsgi', 'jinja2', 'blueprints'],
+  'fastapi': ['python', 'async', 'pydantic', 'openapi'],
+  'java': ['spring', 'spring boot', 'maven', 'gradle', 'hibernate', 'jpa'],
+  'spring': ['java', 'spring boot', 'dependency injection', 'security'],
+  'spring boot': ['spring', 'java', 'microservices', 'actuator'],
+  'c#': ['.net', 'asp.net', 'entity framework', 'linq', 'azure'],
+  '.net': ['c#', 'asp.net core', 'entity framework', 'blazor'],
+  'go': ['gin', 'gorilla', 'microservices', 'grpc', 'kubernetes'],
+  'rust': ['tokio', 'actix', 'serde', 'cargo', 'webassembly'],
+  'sql': ['postgresql', 'mysql', 'database design', 'query optimization'],
+  'postgresql': ['sql', 'pgadmin', 'replication', 'partitioning'],
+  'mysql': ['sql', 'innodb', 'replication', 'stored procedures'],
+  'mongodb': ['nosql', 'mongoose', 'aggregation', 'sharding'],
+  'redis': ['caching', 'pub/sub', 'session store', 'rate limiting'],
+  'aws': ['ec2', 's3', 'lambda', 'rds', 'cloudformation', 'terraform'],
+  'azure': ['functions', 'blob storage', 'aks', 'devops', 'bicep'],
+  'gcp': ['cloud functions', 'cloud run', 'firestore', 'bigquery', 'kubernetes engine'],
+  'docker': ['containerization', 'dockerfile', 'docker-compose', 'kubernetes'],
+  'kubernetes': ['docker', 'helm', 'kubectl', 'microservices', 'service mesh'],
+  'terraform': ['iac', 'aws', 'azure', 'gcp', 'modules', 'state'],
+  'ci/cd': ['jenkins', 'github actions', 'gitlab ci', 'circleci', 'pipelines'],
+  'jenkins': ['ci/cd', 'pipelines', 'groovy', 'plugins'],
+  'graphql': ['apollo', 'schema', 'resolvers', 'subscriptions'],
+  'rest api': ['openapi', 'swagger', 'http', 'json', 'api design'],
+  'microservices': ['api gateway', 'service mesh', 'distributed systems', 'event driven'],
+  'html': ['css', 'javascript', 'dom', 'semantic html', 'accessibility'],
+  'css': ['html', 'tailwind', 'sass', 'less', 'flexbox', 'grid'],
+  'tailwind': ['css', 'utility-first', 'responsive design', 'dark mode'],
+  'angular': ['typescript', 'rxjs', 'dependency injection', 'components'],
+  'vue': ['javascript', 'composition api', 'vuex', 'pinia', 'nuxt'],
+  'flutter': ['dart', 'mobile', 'widgets', 'state management'],
+  'react native': ['react', 'javascript', 'mobile', 'expo', 'metro'],
+  'swift': ['ios', 'swiftui', 'xcode', 'core data', 'combine'],
+  'kotlin': ['android', 'jetpack compose', 'coroutines', 'room'],
+  'android': ['kotlin', 'java', 'jetpack', 'gradle', 'play store'],
+  'ios': ['swift', 'swiftui', 'xcode', 'core data', 'app store'],
+  'machine learning': ['python', 'tensorflow', 'pytorch', 'scikit-learn', 'pandas'],
+  'data science': ['python', 'pandas', 'numpy', 'visualization', 'statistics'],
+  'pandas': ['python', 'data analysis', 'numpy', 'data cleaning'],
+  'numpy': ['python', 'arrays', 'scientific computing', 'pandas'],
+  'tensorflow': ['python', 'deep learning', 'keras', 'machine learning'],
+  'pytorch': ['python', 'deep learning', 'dynamic graphs', 'machine learning'],
+  'nlp': ['python', 'transformers', 'hugging face', 'bert', 'gpt'],
+  'devops': ['ci/cd', 'infrastructure', 'automation', 'monitoring', 'kubernetes'],
+  'sre': ['devops', 'observability', 'incident response', 'slo', 'sli'],
+  'agile': ['scrum', 'kanban', 'sprints', 'retrospectives', 'jira'],
+  'scrum': ['agile', 'sprints', 'product owner', 'scrum master', 'ceremonies'],
+  'git': ['github', 'gitlab', 'branching', 'merging', 'rebase', 'pull requests'],
+  'linux': ['bash', 'shell scripting', 'system administration', 'ssh'],
+  'bash': ['linux', 'shell scripting', 'automation', 'cli'],
+  'salesforce': ['apex', 'lightning', 'soql', 'visualforce', 'trailhead'],
+  'sap': ['abap', 'fiori', 'hana', 'erp', 'modules'],
+  'tableau': ['visualization', 'dashboards', 'data analysis', 'sql'],
+  'power bi': ['visualization', 'dax', 'dashboards', 'microsoft', 'data modeling'],
+  'figma': ['ui/ux', 'design systems', 'prototyping', 'collaboration'],
+  'ui/ux': ['figma', 'user research', 'wireframing', 'prototyping', 'accessibility'],
+  'qa': ['testing', 'automation', 'selenium', 'cypress', 'test cases'],
+  'selenium': ['qa', 'automation', 'webdriver', 'java', 'python', 'testng'],
+  'cypress': ['qa', 'automation', 'javascript', 'typescript', 'e2e testing'],
+  'kafka': ['messaging', 'event streaming', 'microservices', 'zookeeper'],
+  'rabbitmq': ['messaging', 'amqp', 'queues', 'microservices', 'dead letter'],
+  'spark': ['big data', 'scala', 'python', 'distributed computing', 'databricks'],
+  'hadoop': ['big data', 'mapreduce', 'hdfs', 'yarn', 'pig', 'hive'],
+};
+
 const STOP_WORDS = new Set(['and', 'or', 'the', 'with', 'for', 'a', 'an', 'in', 'to', 'of', 'on', 'is', 'are', 'our', 'we', 'you', 'will', 'be', 'as', 'at', 'by', 'from', 'that', 'this', 'have', 'has', 'strong', 'good', 'excellent', 'years', 'year', 'experience']);
 
 function extractSkills(text: string): string[] {
@@ -74,9 +148,17 @@ export async function POST(request: NextRequest) {
 
       // Skill overlap
       const matchedSkills = jdSkills.filter(s => candidateSkills.includes(s));
+
+      // Partial/likely matches: related skills that candidate has but aren't exact JD matches
+      const partialMatches = jdSkills.flatMap(jdSkill =>
+        (RELATED_SKILLS[jdSkill] || []).filter(related => candidateSkills.includes(related))
+      );
+      // Deduplicate
+      const uniquePartialMatches = [...new Set(partialMatches)];
+
       const skillScore = jdSkills.length === 0
         ? 50
-        : Math.round((matchedSkills.length / jdSkills.length) * 100);
+        : Math.round(((matchedSkills.length + uniquePartialMatches.length * 0.5) / jdSkills.length) * 100);
 
       // Experience match
       let expScore = 70;
@@ -98,7 +180,7 @@ export async function POST(request: NextRequest) {
 
       const matchScore = Math.round(skillScore * 0.55 + expScore * 0.25 + titleScore * 0.20);
 
-      const missingSkills = jdSkills.filter(s => !candidateSkills.includes(s));
+      const missingSkills = jdSkills.filter(s => !candidateSkills.includes(s) && !uniquePartialMatches.includes(s));
 
       return {
         candidate: {
@@ -118,6 +200,7 @@ export async function POST(request: NextRequest) {
           roleRelevance: titleScore,
         },
         matchedSkills,
+        partialMatches: uniquePartialMatches.slice(0, 8),
         missingSkills: missingSkills.slice(0, 8),
       };
     });

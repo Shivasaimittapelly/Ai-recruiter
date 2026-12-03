@@ -24,9 +24,8 @@ import { useState } from 'react';
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Candidates', href: '/dashboard/candidates', icon: Users },
-  { name: 'Jobs', href: '/dashboard/jobs', icon: Briefcase },
   { name: 'Job Descriptions', href: '/dashboard/job-descriptions', icon: FileText },
-  { name: 'Interviews', href: '/dashboard/interviews', icon: Calendar },
+  { name: 'Notes & Calendar', href: '/dashboard/notes-calendar', icon: Calendar },
   { name: 'Matching', href: '/dashboard/matching', icon: Target },
   { name: 'Talent Pools', href: '/dashboard/talent-pools', icon: FolderOpen },
   { name: 'Clients', href: '/dashboard/clients', icon: Building2 },

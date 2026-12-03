@@ -221,6 +221,7 @@ model Company {
   backups           Backup[]
   reminders         Reminder[]
   aiUsageLogs       AIUsageLog[]
+  personalNotes     PersonalNote[]
   processingJobs    ProcessingJob[]
   systemHealth      SystemHealth?
   supportSessions   SupportSession[]
@@ -268,6 +269,7 @@ model User {
   notifications     Notification[] @relation("NotificationUser")
   reminders         Reminder[]
   aiUsage           AIUsageLog[]
+  personalNotes     PersonalNote[]
   createdInterviews Interview[] @relation("InterviewCreatedBy")
   interviewAssignments InterviewInterviewer[]
   interviewFeedback InterviewFeedback[]
@@ -931,6 +933,24 @@ model RecruiterNote {
 
   @@index([candidateId, createdAt])
   @@index([userId])
+}
+
+// Personal notes - user's private notes (not tied to candidates)
+model PersonalNote {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title       String
+  content     String
+  color       String?  // For visual categorization
+  isPinned    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([companyId, createdAt])
 }
 
 model ActivityLog {
