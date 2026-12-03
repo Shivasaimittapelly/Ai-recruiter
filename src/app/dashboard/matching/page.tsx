@@ -1,160 +1,109 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Table } from '@/components/ui/Table';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Plus, Search, Filter, Download, Brain, Target, User, Briefcase, Sparkles, ArrowRight, CheckCircle, XCircle, MoreVertical, Eye, Edit, Trash2 } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
+import { Brain, User, Briefcase, Sparkles, CheckCircle, XCircle, Target, Loader2, AlertCircle, RefreshCw, Search } from 'lucide-react';
 import { clsx } from 'clsx';
 
 interface MatchResult {
   id: string;
-  candidate: string;
-  candidateEmail: string;
-  candidateTitle: string;
-  job: string;
-  jobCompany: string;
   matchScore: number;
+  matchStatus: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
   strongMatches: string[];
   partialMatches: string[];
   missingSkills: string[];
-  status: 'NEW' | 'REVIEWED' | 'SHORTLISTED' | 'CONTACTED' | 'INTERVIEWING' | 'REJECTED';
-  aiReasoning: string;
-  dateMatched: string;
+  aiExplanation: string | null;
+  aiRecommendation: string | null;
+  concerns: string[];
+  matchedAt: string;
+  jobDescription: { id: string; title: string; status: string };
+  candidate: { id: string; firstName: string; lastName: string; email: string; jobTitle: string | null };
+  _count: { details: number };
 }
 
-const mockMatches: MatchResult[] = [
-  {
-    id: '1',
-    candidate: 'Sarah Chen',
-    candidateEmail: 'sarah.chen@email.com',
-    candidateTitle: 'Senior React Developer',
-    job: 'Senior React Developer',
-    jobCompany: 'TechCorp Inc.',
-    matchScore: 92,
-    strongMatches: ['React', 'TypeScript', 'Next.js', 'Node.js', 'GraphQL', 'AWS'],
-    partialMatches: ['Docker', 'Kubernetes'],
-    missingSkills: ['Go', 'Microservices Architecture'],
-    status: 'SHORTLISTED',
-    aiReasoning: 'Excellent alignment on core React stack with 6 years experience. Strong TypeScript and Next.js expertise directly matches requirements. Minor gaps in Go and microservices can be bridged quickly.',
-    dateMatched: '2024-01-18',
-  },
-  {
-    id: '2',
-    candidate: 'Marcus Johnson',
-    candidateEmail: 'marcus.j@email.com',
-    candidateTitle: 'Backend Engineer',
-    job: 'Backend Engineer (Python/Django)',
-    jobCompany: 'StartupXYZ',
-    matchScore: 88,
-    strongMatches: ['Python', 'Django', 'PostgreSQL', 'Docker', 'AWS'],
-    partialMatches: ['Kubernetes', 'Celery'],
-    missingSkills: ['FastAPI', 'GraphQL', 'GCP'],
-    status: 'REVIEWED',
-    aiReasoning: 'Strong Python/Django background with 5 years experience. Good cloud and containerization skills. Missing FastAPI and GraphQL experience but has solid foundation to learn quickly.',
-    dateMatched: '2024-01-17',
-  },
-  {
-    id: '3',
-    candidate: 'David Park',
-    candidateEmail: 'david.park@email.com',
-    candidateTitle: 'Senior Python Developer',
-    job: 'Data Scientist - ML',
-    jobCompany: 'AI Innovations',
-    matchScore: 95,
-    strongMatches: ['Python', 'FastAPI', 'PostgreSQL', 'Redis', 'GCP', 'Machine Learning'],
-    partialMatches: ['TensorFlow', 'PyTorch'],
-    missingSkills: ['MLOps', 'Kubeflow'],
-    status: 'INTERVIEWING',
-    aiReasoning: 'Exceptional match with strong Python and ML engineering background. Direct experience with required tech stack. Minor gap in MLOps tooling but demonstrates rapid learning ability.',
-    dateMatched: '2024-01-16',
-  },
-  {
-    id: '4',
-    candidate: 'Emily Zhang',
-    candidateEmail: 'emily.zhang@email.com',
-    candidateTitle: 'DevOps Engineer',
-    job: 'DevOps Engineer',
-    jobCompany: 'CloudScale',
-    matchScore: 87,
-    strongMatches: ['AWS', 'Terraform', 'Kubernetes', 'CI/CD', 'Prometheus', 'Grafana'],
-    partialMatches: ['GCP', 'Azure'],
-    missingSkills: ['ArgoCD', 'Helm', 'Istio'],
-    status: 'NEW',
-    aiReasoning: 'Strong DevOps foundation with excellent infrastructure-as-code and monitoring experience. Multi-cloud exposure is a plus. Missing some advanced GitOps tooling but core skills are solid.',
-    dateMatched: '2024-01-19',
-  },
-  {
-    id: '5',
-    candidate: 'Priya Patel',
-    candidateEmail: 'priya.patel@email.com',
-    candidateTitle: 'Data Scientist',
-    job: 'Data Scientist - ML',
-    jobCompany: 'AI Innovations',
-    matchScore: 82,
-    strongMatches: ['Python', 'TensorFlow', 'PyTorch', 'Pandas', 'Scikit-learn', 'SQL'],
-    partialMatches: ['MLOps', 'FastAPI'],
-    missingSkills: ['GCP', 'Kubeflow', 'Production ML Systems'],
-    status: 'REVIEWED',
-    aiReasoning: 'Strong ML modeling skills with hands-on TensorFlow/PyTorch experience. Good statistical foundation. Needs more production ML engineering experience and cloud platform exposure.',
-    dateMatched: '2024-01-15',
-  },
-  {
-    id: '6',
-    candidate: 'James Wilson',
-    candidateEmail: 'james.wilson@email.com',
-    candidateTitle: 'Frontend Developer',
-    job: 'Frontend Developer (Vue.js)',
-    jobCompany: 'FrontendLabs',
-    matchScore: 78,
-    strongMatches: ['Vue.js', 'Nuxt.js', 'TypeScript', 'Tailwind', 'Pinia', 'Vite'],
-    partialMatches: ['React', 'Next.js'],
-    missingSkills: ['GraphQL', 'Testing (Jest/Cypress)', 'Micro-frontends'],
-    status: 'CONTACTED',
-    aiReasoning: 'Solid Vue.js expertise with modern tooling experience. TypeScript and state management skills transfer well. React/Next.js experience is partial but adaptable.',
-    dateMatched: '2024-01-14',
-  },
-];
+interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
 
 const statusOptions = [
   { value: '', label: 'All Statuses' },
-  { value: 'NEW', label: 'New' },
-  { value: 'REVIEWED', label: 'Reviewed' },
-  { value: 'SHORTLISTED', label: 'Shortlisted' },
-  { value: 'CONTACTED', label: 'Contacted' },
-  { value: 'INTERVIEWING', label: 'Interviewing' },
-  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'PROCESSING', label: 'Processing' },
+  { value: 'FAILED', label: 'Failed' },
 ];
 
 const statusColors = {
-  NEW: 'default',
-  REVIEWED: 'info',
-  SHORTLISTED: 'warning',
-  CONTACTED: 'success',
-  INTERVIEWING: 'info',
-  REJECTED: 'danger',
+  PENDING: 'warning',
+  PROCESSING: 'info',
+  COMPLETED: 'success',
+  FAILED: 'danger',
 } as const;
 
 export default function MatchingPage() {
+  const [matches, setMatches] = useState<MatchResult[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 20, total: 0, totalPages: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showDetails, setShowDetails] = useState<string | null>(null);
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [minScore, setMinScore] = useState(0);
-  const [showDetails, setShowDetails] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
-  const filteredMatches = mockMatches
-    .filter((match) => {
-      const matchesSearch = match.candidate.toLowerCase().includes(search.toLowerCase()) ||
-        match.job.toLowerCase().includes(search.toLowerCase()) ||
-        match.jobCompany.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = !statusFilter || match.status === statusFilter;
-      const matchesScore = match.matchScore >= minScore;
-      return matchesSearch && matchesStatus && matchesScore;
-    })
-    .sort((a, b) => b.matchScore - a.matchScore);
+  const fetchMatches = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', '20');
+      params.set('sortBy', 'matchScore');
+      params.set('sortOrder', 'desc');
+      if (statusFilter) params.set('status', statusFilter);
+      if (minScore > 0) params.set('minScore', String(minScore));
+
+      const res = await fetch(`/api/matching?${params.toString()}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error(`Failed to load matches (${res.status})`);
+      }
+      const data = await res.json();
+      setMatches(data.matches || []);
+      setPagination(data.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong loading matches');
+    } finally {
+      setLoading(false);
+    }
+  }, [page, statusFilter, minScore]);
+
+  useEffect(() => {
+    fetchMatches();
+  }, [fetchMatches]);
+
+  // Client-side search filter (candidate/job name)
+  const searchLower = search.trim().toLowerCase();
+  const filteredMatches = matches.filter((match) => {
+    if (!searchLower) return true;
+    const candidateName = `${match.candidate.firstName} ${match.candidate.lastName}`.toLowerCase();
+    const jobTitle = (match.jobDescription.title || '').toLowerCase();
+    return candidateName.includes(searchLower) || jobTitle.includes(searchLower);
+  });
 
   const columns = [
     {
@@ -163,16 +112,18 @@ export default function MatchingPage() {
       render: (match: MatchResult) => (
         <div className="cursor-pointer" onClick={() => setShowDetails(showDetails === match.id ? null : match.id)}>
           <div className="flex items-center gap-2">
-            <p className="font-medium text-gray-900 dark:text-white">{match.candidate}</p>
+            <p className="font-medium text-gray-900 dark:text-white">
+              {match.candidate.firstName} {match.candidate.lastName}
+            </p>
             <Target className="w-4 h-4 text-orange-500" />
           </div>
           <p className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1">
             <User className="w-3.5 h-3.5" />
-            {match.candidateTitle}
+            {match.candidate.jobTitle || match.candidate.email}
           </p>
           <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 flex items-center gap-1">
             <Briefcase className="w-3 h-3" />
-            {match.job} at {match.jobCompany}
+            {match.jobDescription.title}
           </p>
         </div>
       ),
@@ -203,13 +154,13 @@ export default function MatchingPage() {
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="4"
-                  strokeDasharray={`${(match.matchScore / 100) * 175.93} 175.93`}
+                  strokeDasharray={`${(Math.min(100, Math.max(0, match.matchScore)) / 100) * 175.93} 175.93`}
                   strokeLinecap="round"
                   className={clsx(bgColor, 'transition-all duration-500')}
                 />
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className={clsx('text-sm font-bold', color)}>{match.matchScore}%</span>
+                <span className={clsx('text-sm font-bold', color)}>{Math.round(match.matchScore)}%</span>
               </div>
             </div>
             <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
@@ -248,11 +199,11 @@ export default function MatchingPage() {
       header: 'Status',
       render: (match: MatchResult) => (
         <Badge
-          variant={statusColors[match.status] as any}
+          variant={statusColors[match.matchStatus] as any}
           dot
           size="sm"
         >
-          {match.status}
+          {match.matchStatus}
         </Badge>
       ),
     },
@@ -261,7 +212,7 @@ export default function MatchingPage() {
       header: 'Date Matched',
       render: (match: MatchResult) => (
         <div className="text-sm text-gray-600 dark:text-gray-400">
-          {new Date(match.dateMatched).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+          {new Date(match.matchedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
         </div>
       ),
     },
@@ -270,24 +221,12 @@ export default function MatchingPage() {
       header: 'Actions',
       render: (match: MatchResult) => (
         <div className="flex items-center gap-1">
-          <button className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="View Details">
-            <Eye className="w-4 h-4" />
-          </button>
-          <button className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Edit Status">
-            <Edit className="w-4 h-4" />
-          </button>
-          {match.status === 'NEW' && (
-            <>
-              <button className="p-1.5 text-gray-400 hover:text-green-600 dark:hover:text-green-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Shortlist">
-                <CheckCircle className="w-4 h-4" />
-              </button>
-              <button className="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Reject">
-                <XCircle className="w-4 h-4" />
-              </button>
-            </>
-          )}
-          <button className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="More options">
-            <MoreVertical className="w-4 h-4" />
+          <button
+            className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
+            aria-label="View Details"
+            onClick={() => setShowDetails(showDetails === match.id ? null : match.id)}
+          >
+            <CheckCircle className="w-4 h-4" />
           </button>
         </div>
       ),
@@ -295,10 +234,10 @@ export default function MatchingPage() {
   ];
 
   const stats = {
-    total: mockMatches.length,
-    highMatch: mockMatches.filter(m => m.matchScore >= 90).length,
-    shortlisted: mockMatches.filter(m => m.status === 'SHORTLISTED').length,
-    interviewing: mockMatches.filter(m => m.status === 'INTERVIEWING').length,
+    total: pagination.total,
+    highMatch: matches.filter(m => m.matchScore >= 90).length,
+    shortlisted: matches.filter(m => m.matchStatus === 'COMPLETED').length,
+    pending: matches.filter(m => m.matchStatus === 'PENDING' || m.matchStatus === 'PROCESSING').length,
   };
 
   return (
@@ -314,11 +253,11 @@ export default function MatchingPage() {
             <p className="text-gray-600 dark:text-gray-400 mt-1">AI-powered semantic matching between candidates and jobs</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline">
-              <Download className="w-4 h-4 mr-1" />
-              Export
+            <Button variant="outline" onClick={fetchMatches} disabled={loading}>
+              <RefreshCw className={`w-4 h-4 mr-1 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
             </Button>
-            <Button variant="secondary">
+            <Button variant="secondary" onClick={() => window.location.assign('/dashboard/job-descriptions')}>
               <Brain className="w-4 h-4 mr-1" />
               Run New Match
             </Button>
@@ -348,7 +287,7 @@ export default function MatchingPage() {
           <Card variant="outlined" padding="md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Shortlisted</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Completed</p>
                 <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.shortlisted}</p>
               </div>
               <User className="w-8 h-8 text-yellow-600" />
@@ -357,8 +296,8 @@ export default function MatchingPage() {
           <Card variant="outlined" padding="md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">In Interview</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.interviewing}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">In Progress</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.pending}</p>
               </div>
               <Briefcase className="w-8 h-8 text-blue-600" />
             </div>
@@ -383,7 +322,10 @@ export default function MatchingPage() {
                 label="Status"
                 options={statusOptions}
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="All Statuses"
                 className="w-40"
               />
@@ -396,80 +338,152 @@ export default function MatchingPage() {
                   { value: '90', label: '90%+' },
                 ]}
                 value={minScore.toString()}
-                onChange={(e) => setMinScore(Number(e.target.value))}
+                onChange={(e) => {
+                  setMinScore(Number(e.target.value));
+                  setPage(1);
+                }}
                 className="w-36"
               />
             </div>
           </div>
         </Card>
 
-        {/* Matches Table */}
-        <Card variant="default" padding="none" className="overflow-hidden">
-          <Table
-            columns={columns}
-            data={filteredMatches}
-            keyExtractor={(m) => m.id}
-            emptyMessage="No matches found matching your criteria"
-            hoverable
-            striped
-            expandable
-            renderExpanded={(match: MatchResult) => (
-              <div className="p-6 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-200 dark:border-gray-700">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* AI Reasoning */}
-                  <div className="md:col-span-2">
-                    <h4 className="font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                      <Brain className="w-5 h-5 text-purple-600" />
-                      AI Matching Reasoning
-                    </h4>
-                    <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">{match.aiReasoning}</p>
-                  </div>
+        {/* Loading / Error states */}
+        {loading && (
+          <div className="flex items-center justify-center py-12 text-gray-500 dark:text-gray-400">
+            <Loader2 className="w-5 h-5 animate-spin mr-2" />
+            Loading matches...
+          </div>
+        )}
+        {!loading && error && (
+          <Card variant="default" padding="md">
+            <div className="flex items-center gap-3 text-red-600 dark:text-red-400">
+              <AlertCircle className="w-5 h-5" />
+              <span>{error}</span>
+              <Button variant="outline" size="sm" onClick={fetchMatches} className="ml-auto">
+                Try again
+              </Button>
+            </div>
+          </Card>
+        )}
 
-                  {/* Skill Breakdown */}
-                  <div className="space-y-4">
-                    <div>
-                      <h4 className="font-medium text-gray-900 dark:text-white mb-2 flex items-center gap-2">
-                        <CheckCircle className="w-4 h-4 text-green-600" />
-                        Strong Matches ({match.strongMatches.length})
+        {/* Matches Table */}
+        {!loading && !error && (
+          <Card variant="default" padding="none" className="overflow-hidden">
+            <Table
+              columns={columns}
+              data={filteredMatches}
+              keyExtractor={(m) => m.id}
+              emptyMessage={matches.length === 0 ? 'No matches yet. Open a job description and click Match to generate AI matches.' : 'No matches found matching your criteria'}
+              hoverable
+              striped
+              expandable
+              renderExpanded={(match: MatchResult) => (
+                <div className="p-6 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-200 dark:border-gray-700">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {/* AI Reasoning */}
+                    <div className="md:col-span-2">
+                      <h4 className="font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                        <Brain className="w-5 h-5 text-purple-600" />
+                        AI Matching Reasoning
                       </h4>
-                      <div className="flex flex-wrap gap-1">
-                        {match.strongMatches.map((skill: string) => (
-                          <Badge key={skill} variant="success" size="sm" dot>{skill}</Badge>
-                        ))}
-                      </div>
+                      <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed whitespace-pre-wrap">
+                        {match.aiExplanation || 'No AI explanation available for this match.'}
+                      </p>
+                      {match.aiRecommendation && (
+                        <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+                          <span className="font-medium text-gray-900 dark:text-white">Recommendation: </span>
+                          {match.aiRecommendation}
+                        </p>
+                      )}
+                      {match.concerns.length > 0 && (
+                        <p className="mt-2 text-sm text-orange-600 dark:text-orange-400">
+                          <span className="font-medium">Concerns: </span>
+                          {match.concerns.join(', ')}
+                        </p>
+                      )}
                     </div>
-                    {match.partialMatches.length > 0 && (
+
+                    {/* Skill Breakdown */}
+                    <div className="space-y-4">
                       <div>
                         <h4 className="font-medium text-gray-900 dark:text-white mb-2 flex items-center gap-2">
-                          <Target className="w-4 h-4 text-yellow-600" />
-                          Partial Matches ({match.partialMatches.length})
+                          <CheckCircle className="w-4 h-4 text-green-600" />
+                          Strong Matches ({match.strongMatches.length})
                         </h4>
                         <div className="flex flex-wrap gap-1">
-                          {match.partialMatches.map((skill: string) => (
-                            <Badge key={skill} variant="warning" size="sm" dot>{skill}</Badge>
-                          ))}
+                          {match.strongMatches.length > 0 ? (
+                            match.strongMatches.map((skill: string) => (
+                              <Badge key={skill} variant="success" size="sm" dot>{skill}</Badge>
+                            ))
+                          ) : (
+                            <span className="text-sm text-gray-400">None</span>
+                          )}
                         </div>
                       </div>
-                    )}
-                    {match.missingSkills.length > 0 && (
-                      <div>
-                        <h4 className="font-medium text-gray-900 dark:text-white mb-2 flex items-center gap-2">
-                          <XCircle className="w-4 h-4 text-red-600" />
-                          Missing Skills ({match.missingSkills.length})
-                        </h4>
-                        <div className="flex flex-wrap gap-1">
-                          {match.missingSkills.map((skill: string) => (
-                            <Badge key={skill} variant="danger" size="sm" dot>{skill}</Badge>
-                          ))}
+                      {match.partialMatches.length > 0 && (
+                        <div>
+                          <h4 className="font-medium text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+                            <Target className="w-4 h-4 text-yellow-600" />
+                            Partial Matches ({match.partialMatches.length})
+                          </h4>
+                          <div className="flex flex-wrap gap-1">
+                            {match.partialMatches.map((skill: string) => (
+                              <Badge key={skill} variant="warning" size="sm" dot>{skill}</Badge>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
+                      {match.missingSkills.length > 0 && (
+                        <div>
+                          <h4 className="font-medium text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+                            <XCircle className="w-4 h-4 text-red-600" />
+                            Missing Skills ({match.missingSkills.length})
+                          </h4>
+                          <div className="flex flex-wrap gap-1">
+                            {match.missingSkills.map((skill: string) => (
+                              <Badge key={skill} variant="danger" size="sm" dot>{skill}</Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
-          />
-        </Card>
+              )}
+            />
+          </Card>
+        )}
+
+        {/* Pagination */}
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {pagination.total > 0
+              ? `Showing ${(pagination.page - 1) * pagination.limit + 1}–${Math.min(pagination.page * pagination.limit, pagination.total)} of ${pagination.total} matches`
+              : 'No matches'}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!loading && pagination.page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <span className="text-sm text-gray-500 dark:text-gray-400">
+              Page {pagination.page} of {Math.max(1, pagination.totalPages)}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!loading && (pagination.page >= pagination.totalPages || pagination.total === 0)}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   );

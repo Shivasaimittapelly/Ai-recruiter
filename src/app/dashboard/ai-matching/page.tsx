@@ -1,242 +1,232 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Table } from '@/components/ui/Table';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Plus, Search, Filter, Download, Brain, Target, Sparkles, Zap, BarChart3, TrendingUp, MoreVertical, Eye, Edit, Trash2, RefreshCw, Share2, MessageSquare } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
+import { Brain, Target, Sparkles, BarChart3, TrendingUp, Eye, Zap, Mail, Phone, Linkedin, MapPin, Briefcase, Loader2, AlertCircle, RefreshCw, Search, MessageSquare, X } from 'lucide-react';
 import { clsx } from 'clsx';
 
-interface AIMatchResult {
+interface MatchResult {
   id: string;
-  jobTitle: string;
-  company: string;
-  candidateName: string;
-  candidateEmail: string;
-  candidateTitle: string;
-  overallScore: number;
-  skillMatches: {
-    skill: string;
-    required: boolean;
-    match: 'strong' | 'partial' | 'missing';
-    candidateLevel: string;
-  }[];
-  experienceMatch: number;
-  locationMatch: number;
-  salaryMatch: number;
-  aiReasoning: string;
-  status: 'NEW' | 'REVIEWED' | 'SHORTLISTED' | 'CONTACTED' | 'REJECTED';
-  createdAt: string;
+  matchScore: number;
+  matchStatus: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+  strongMatches: string[];
+  partialMatches: string[];
+  missingSkills: string[];
+  aiExplanation: string | null;
+  matchedAt: string;
+  jobDescription: { id: string; title: string; status: string };
+  candidate: { id: string; firstName: string; lastName: string; email: string; jobTitle: string | null };
+  _count: { details: number };
 }
 
-const mockMatches: AIMatchResult[] = [
-  {
-    id: '1',
-    jobTitle: 'Senior React Developer',
-    company: 'TechCorp Inc.',
-    candidateName: 'Sarah Chen',
-    candidateEmail: 'sarah.chen@email.com',
-    candidateTitle: 'Senior React Developer',
-    overallScore: 94,
-    skillMatches: [
-      { skill: 'React', required: true, match: 'strong', candidateLevel: 'Expert (7 years)' },
-      { skill: 'TypeScript', required: true, match: 'strong', candidateLevel: 'Expert (6 years)' },
-      { skill: 'Next.js', required: true, match: 'strong', candidateLevel: 'Advanced (4 years)' },
-      { skill: 'Node.js', required: true, match: 'partial', candidateLevel: 'Intermediate (3 years)' },
-      { skill: 'GraphQL', required: false, match: 'strong', candidateLevel: 'Advanced (3 years)' },
-      { skill: 'AWS', required: false, match: 'missing', candidateLevel: 'None' },
-      { skill: 'Docker', required: false, match: 'partial', candidateLevel: 'Intermediate (2 years)' },
-    ],
-    experienceMatch: 95,
-    locationMatch: 90,
-    salaryMatch: 85,
-    aiReasoning: 'Sarah is an exceptional match for this role. She has 7 years of React experience with deep expertise in TypeScript and Next.js - the core requirements. Her GraphQL experience is a strong bonus. The only gap is AWS, but her Docker experience shows cloud infrastructure familiarity. Her expected salary aligns well with the range.',
-    status: 'SHORTLISTED',
-    createdAt: '2024-01-20T10:30:00Z',
-  },
-  {
-    id: '2',
-    jobTitle: 'Backend Engineer (Python/Django)',
-    company: 'StartupXYZ',
-    candidateName: 'Marcus Johnson',
-    candidateEmail: 'marcus.j@email.com',
-    candidateTitle: 'Backend Engineer',
-    overallScore: 88,
-    skillMatches: [
-      { skill: 'Python', required: true, match: 'strong', candidateLevel: 'Expert (6 years)' },
-      { skill: 'Django', required: true, match: 'strong', candidateLevel: 'Expert (5 years)' },
-      { skill: 'PostgreSQL', required: true, match: 'strong', candidateLevel: 'Advanced (5 years)' },
-      { skill: 'Docker', required: true, match: 'strong', candidateLevel: 'Advanced (4 years)' },
-      { skill: 'Kubernetes', required: false, match: 'partial', candidateLevel: 'Intermediate (2 years)' },
-      { skill: 'Redis', required: false, match: 'strong', candidateLevel: 'Advanced (3 years)' },
-      { skill: 'AWS', required: false, match: 'missing', candidateLevel: 'Basic (1 year)' },
-    ],
-    experienceMatch: 92,
-    locationMatch: 75,
-    salaryMatch: 90,
-    aiReasoning: 'Marcus has excellent Python/Django expertise matching all required skills. Strong database and containerization experience. Kubernetes knowledge is developing but functional. Location preference for remote work may need discussion. Salary expectations are within range.',
-    status: 'REVIEWED',
-    createdAt: '2024-01-19T14:15:00Z',
-  },
-  {
-    id: '3',
-    jobTitle: 'DevOps Engineer',
-    company: 'CloudScale',
-    candidateName: 'Emily Zhang',
-    candidateEmail: 'emily.zhang@email.com',
-    candidateTitle: 'DevOps Engineer',
-    overallScore: 91,
-    skillMatches: [
-      { skill: 'AWS', required: true, match: 'strong', candidateLevel: 'Expert (5 years)' },
-      { skill: 'Terraform', required: true, match: 'strong', candidateLevel: 'Advanced (4 years)' },
-      { skill: 'Kubernetes', required: true, match: 'strong', candidateLevel: 'Advanced (4 years)' },
-      { skill: 'CI/CD', required: true, match: 'strong', candidateLevel: 'Expert (5 years)' },
-      { skill: 'Prometheus', required: false, match: 'strong', candidateLevel: 'Advanced (3 years)' },
-      { skill: 'Grafana', required: false, match: 'strong', candidateLevel: 'Advanced (3 years)' },
-      { skill: 'Python', required: false, match: 'partial', candidateLevel: 'Intermediate (2 years)' },
-    ],
-    experienceMatch: 94,
-    locationMatch: 80,
-    salaryMatch: 88,
-    aiReasoning: 'Emily is a top-tier DevOps candidate with expert-level AWS and Infrastructure as Code skills. Her Kubernetes and CI/CD experience directly matches requirements. Monitoring stack expertise (Prometheus/Grafana) is a significant bonus. Python scripting ability adds automation value.',
-    status: 'SHORTLISTED',
-    createdAt: '2024-01-18T09:45:00Z',
-  },
-  {
-    id: '4',
-    jobTitle: 'Frontend Developer (Vue.js)',
-    company: 'FrontendLabs',
-    candidateName: 'James Wilson',
-    candidateEmail: 'james.wilson@email.com',
-    candidateTitle: 'Frontend Developer',
-    overallScore: 78,
-    skillMatches: [
-      { skill: 'Vue.js', required: true, match: 'strong', candidateLevel: 'Advanced (4 years)' },
-      { skill: 'TypeScript', required: true, match: 'partial', candidateLevel: 'Intermediate (2 years)' },
-      { skill: 'Tailwind CSS', required: true, match: 'strong', candidateLevel: 'Advanced (3 years)' },
-      { skill: 'Vite', required: false, match: 'strong', candidateLevel: 'Advanced (2 years)' },
-      { skill: 'React', required: false, match: 'partial', candidateLevel: 'Intermediate (2 years)' },
-      { skill: 'Testing (Vitest/Jest)', required: false, match: 'missing', candidateLevel: 'None' },
-      { skill: 'State Management (Pinia/Vuex)', required: false, match: 'partial', candidateLevel: 'Intermediate (2 years)' },
-    ],
-    experienceMatch: 80,
-    locationMatch: 85,
-    salaryMatch: 92,
-    aiReasoning: 'James has solid Vue.js experience with modern tooling (Vite, Tailwind). TypeScript skills are developing but functional. Lack of testing experience is a concern for a senior role. React knowledge provides flexibility. Salary expectations are favorable.',
-    status: 'NEW',
-    createdAt: '2024-01-21T11:20:00Z',
-  },
-  {
-    id: '5',
-    jobTitle: 'Data Scientist - ML',
-    company: 'AI Innovations',
-    candidateName: 'Priya Patel',
-    candidateEmail: 'priya.patel@email.com',
-    candidateTitle: 'Data Scientist',
-    overallScore: 86,
-    skillMatches: [
-      { skill: 'Python', required: true, match: 'strong', candidateLevel: 'Expert (5 years)' },
-      { skill: 'Machine Learning', required: true, match: 'strong', candidateLevel: 'Advanced (4 years)' },
-      { skill: 'TensorFlow/PyTorch', required: true, match: 'strong', candidateLevel: 'Advanced (3 years)' },
-      { skill: 'SQL', required: true, match: 'strong', candidateLevel: 'Advanced (5 years)' },
-      { skill: 'MLOps', required: false, match: 'partial', candidateLevel: 'Intermediate (1 year)' },
-      { skill: 'AWS/GCP', required: false, match: 'missing', candidateLevel: 'Basic (6 months)' },
-      { skill: 'NLP', required: false, match: 'strong', candidateLevel: 'Advanced (2 years)' },
-    ],
-    experienceMatch: 88,
-    locationMatch: 70,
-    salaryMatch: 82,
-    aiReasoning: 'Priya has strong core ML skills with deep Python expertise and practical TensorFlow/PyTorch experience. NLP specialization is valuable. Cloud deployment and MLOps experience are limited but she shows aptitude. Would benefit from cloud training.',
-    status: 'CONTACTED',
-    createdAt: '2024-01-17T16:00:00Z',
-  },
-  {
-    id: '6',
-    jobTitle: 'Product Manager',
-    company: 'ProductHub',
-    candidateName: 'Lisa Wang',
-    candidateEmail: 'lisa.wang@email.com',
-    candidateTitle: 'Product Manager',
-    overallScore: 82,
-    skillMatches: [
-      { skill: 'Product Strategy', required: true, match: 'strong', candidateLevel: 'Expert (6 years)' },
-      { skill: 'Roadmapping', required: true, match: 'strong', candidateLevel: 'Advanced (5 years)' },
-      { skill: 'User Research', required: true, match: 'partial', candidateLevel: 'Intermediate (3 years)' },
-      { skill: 'Analytics', required: true, match: 'strong', candidateLevel: 'Advanced (4 years)' },
-      { skill: 'Technical Background', required: false, match: 'partial', candidateLevel: 'Intermediate (CS degree + 2 years eng)' },
-      { skill: 'B2B SaaS', required: false, match: 'strong', candidateLevel: 'Advanced (4 years)' },
-      { skill: 'Agile/Scrum', required: false, match: 'strong', candidateLevel: 'Expert (6 years)' },
-    ],
-    experienceMatch: 85,
-    locationMatch: 95,
-    salaryMatch: 78,
-    aiReasoning: 'Lisa has strong product management fundamentals with excellent strategy and roadmapping experience. B2B SaaS background is a perfect match. Technical background is adequate for communication with engineering. User research skills could be deeper. Salary expectations are slightly above range.',
-    status: 'REJECTED',
-    createdAt: '2024-01-16T13:30:00Z',
-  },
-];
+interface MatchDetail {
+  id: string;
+  matchScore: number;
+  matchStatus: string;
+  strongMatches: string[];
+  partialMatches: string[];
+  missingSkills: string[];
+  aiExplanation: string | null;
+  aiRecommendation: string | null;
+  concerns: string[];
+  matchedAt: string;
+  jobDescription: {
+    id: string;
+    title: string;
+    aiSummary: string | null;
+    requiredSkills: string[];
+    preferredSkills: string[];
+    responsibilities: string[];
+    yearsExperience: string | null;
+    education: string | null;
+    certifications: string[];
+    technologies: string[];
+    niceToHave: string[];
+    employmentType: string | null;
+    location: string | null;
+    client: { id: string; name: string; companyName: string | null } | null;
+  };
+  candidate: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string | null;
+    linkedIn: string | null;
+    currentLocation: string | null;
+    totalExperience: number | null;
+    primarySkill: string | null;
+    currentCompany: string | null;
+  };
+  details: {
+    id: string;
+    jdRequirement: string;
+    jdCategory: string | null;
+    candidateEvidence: string | null;
+    matchType: string;
+    confidence: number | null;
+  }[];
+}
+
+interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
 
 const statusOptions = [
   { value: '', label: 'All Statuses' },
-  { value: 'NEW', label: 'New' },
-  { value: 'REVIEWED', label: 'Reviewed' },
-  { value: 'SHORTLISTED', label: 'Shortlisted' },
-  { value: 'CONTACTED', label: 'Contacted' },
-  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'PROCESSING', label: 'Processing' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'FAILED', label: 'Failed' },
 ];
 
 const statusColors = {
-  NEW: 'info',
-  REVIEWED: 'warning',
-  SHORTLISTED: 'success',
-  CONTACTED: 'success',
-  REJECTED: 'danger',
+  PENDING: 'warning',
+  PROCESSING: 'info',
+  COMPLETED: 'success',
+  FAILED: 'danger',
 } as const;
 
-const matchColors = {
-  strong: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-  partial: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-  missing: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
-} as const;
+const matchTypeColors: Record<string, string> = {
+  STRONG_MATCH: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+  PARTIAL_MATCH: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
+  MISSING: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+  UNKNOWN: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400',
+};
+
+const matchTypeLabels: Record<string, string> = {
+  STRONG_MATCH: 'Strong',
+  PARTIAL_MATCH: 'Partial',
+  MISSING: 'Missing',
+  UNKNOWN: 'Unknown',
+};
+
+function scoreColor(score: number) {
+  if (score >= 90) return 'bg-green-500';
+  if (score >= 80) return 'bg-blue-500';
+  if (score >= 70) return 'bg-yellow-500';
+  return 'bg-red-500';
+}
 
 export default function AIMatchingPage() {
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [selectedMatch, setSelectedMatch] = useState<AIMatchResult | null>(null);
-  const [showDetail, setShowDetail] = useState(false);
+  const [matches, setMatches] = useState<MatchResult[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 20, total: 0, totalPages: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredMatches = mockMatches
-    .filter((match) => {
-      const matchesSearch = match.jobTitle.toLowerCase().includes(search.toLowerCase()) ||
-        match.company.toLowerCase().includes(search.toLowerCase()) ||
-        match.candidateName.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = !statusFilter || match.status === statusFilter;
-      return matchesSearch && matchesStatus;
-    })
-    .sort((a, b) => b.overallScore - a.overallScore);
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+
+  // Detail modal state
+  const [showDetail, setShowDetail] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [selectedMatch, setSelectedMatch] = useState<MatchResult | null>(null);
+  const [matchDetail, setMatchDetail] = useState<MatchDetail | null>(null);
+
+  const fetchMatches = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', '20');
+      params.set('sortBy', 'matchScore');
+      params.set('sortOrder', 'desc');
+      if (statusFilter) params.set('status', statusFilter);
+
+      const res = await fetch(`/api/matching?${params.toString()}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error(`Failed to load AI matches (${res.status})`);
+      }
+      const data = await res.json();
+      setMatches(data.matches || []);
+      setPagination(data.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong loading AI matches');
+    } finally {
+      setLoading(false);
+    }
+  }, [page, statusFilter]);
+
+  useEffect(() => {
+    fetchMatches();
+  }, [fetchMatches]);
+
+  // Debounced search (client-side filter)
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchQuery(searchInput.trim().toLowerCase()), 400);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const filteredMatches = matches.filter((m) => {
+    if (!searchQuery) return true;
+    const candidateName = `${m.candidate.firstName} ${m.candidate.lastName}`.toLowerCase();
+    return (
+      candidateName.includes(searchQuery) ||
+      m.jobDescription.title.toLowerCase().includes(searchQuery) ||
+      (m.candidate.jobTitle || '').toLowerCase().includes(searchQuery)
+    );
+  });
+
+  const openDetail = async (match: MatchResult) => {
+    setSelectedMatch(match);
+    setShowDetail(true);
+    setMatchDetail(null);
+    setDetailError(null);
+    setDetailLoading(true);
+    try {
+      const res = await fetch(`/api/matching/${match.id}`, { credentials: 'include' });
+      if (!res.ok) {
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error(`Failed to load match analysis (${res.status})`);
+      }
+      const data = await res.json();
+      setMatchDetail(data.match);
+    } catch (err) {
+      setDetailError(err instanceof Error ? err.message : 'Something went wrong loading the analysis');
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const candidateName = (m: MatchResult) => `${m.candidate.firstName} ${m.candidate.lastName}`.trim();
 
   const columns = [
     {
       key: 'match',
       header: 'AI Match',
-      render: (match: AIMatchResult) => (
-        <div className="cursor-pointer" onClick={() => { setSelectedMatch(match); setShowDetail(true); }}>
+      render: (match: MatchResult) => (
+        <div className="cursor-pointer" onClick={() => openDetail(match)}>
           <div className="flex items-center gap-3">
-            <div className={clsx('w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-lg',
-              match.overallScore >= 90 ? 'bg-green-500' : match.overallScore >= 80 ? 'bg-blue-500' : match.overallScore >= 70 ? 'bg-yellow-500' : 'bg-red-500'
-            )}>
-              {match.overallScore}%
+            <div className={clsx('w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-sm', scoreColor(match.matchScore))}>
+              {Math.round(match.matchScore)}%
             </div>
             <div>
-              <p className="font-medium text-gray-900 dark:text-white">{match.candidateName}</p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">{match.candidateTitle}</p>
+              <p className="font-medium text-gray-900 dark:text-white">{candidateName(match)}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{match.candidate.jobTitle || '—'}</p>
               <p className="text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
                 <Target className="w-3 h-3" />
-                {match.jobTitle} at {match.company}
+                {match.jobDescription.title}
               </p>
             </div>
           </div>
@@ -246,92 +236,87 @@ export default function AIMatchingPage() {
     {
       key: 'skillBreakdown',
       header: 'Skills',
-      render: (match: AIMatchResult) => (
+      render: (match: MatchResult) => (
         <div className="flex flex-wrap gap-1">
-          {match.skillMatches.slice(0, 5).map((sm, idx) => (
-            <Badge key={idx} variant="outline" size="sm" className={matchColors[sm.match]}>
-              {sm.skill} {sm.required && <span className="ml-0.5">*</span>}
+          {match.strongMatches.slice(0, 3).map((skill) => (
+            <Badge key={`s-${skill}`} variant="outline" size="sm" className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+              {skill}
             </Badge>
           ))}
-          {match.skillMatches.length > 5 && (
-            <Badge variant="outline" size="sm" className="bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
-              +{match.skillMatches.length - 5}
+          {match.missingSkills.slice(0, 2).map((skill) => (
+            <Badge key={`m-${skill}`} variant="outline" size="sm" className="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
+              −{skill}
             </Badge>
+          ))}
+          {match.strongMatches.length + match.missingSkills.length > 5 && (
+            <Badge variant="outline" size="sm">+{match.strongMatches.length + match.missingSkills.length - 5}</Badge>
+          )}
+          {match.strongMatches.length === 0 && match.missingSkills.length === 0 && (
+            <span className="text-sm text-gray-400">—</span>
           )}
         </div>
       ),
     },
     {
-      key: 'subScores',
-      header: 'Breakdown',
-      render: (match: AIMatchResult) => (
-        <div className="space-y-1 text-xs">
-          <div className="flex justify-between text-gray-600 dark:text-gray-400">
-            <span>Experience</span>
-            <span className="font-medium text-gray-900 dark:text-white">{match.experienceMatch}%</span>
-          </div>
-          <div className="flex justify-between text-gray-600 dark:text-gray-400">
-            <span>Location</span>
-            <span className="font-medium text-gray-900 dark:text-white">{match.locationMatch}%</span>
-          </div>
-          <div className="flex justify-between text-gray-600 dark:text-gray-400">
-            <span>Salary</span>
-            <span className="font-medium text-gray-900 dark:text-white">{match.salaryMatch}%</span>
-          </div>
+      key: 'analysis',
+      header: 'Requirement Checks',
+      render: (match: MatchResult) => (
+        <div className="text-xs text-gray-600 dark:text-gray-400">
+          <span className="font-medium text-gray-900 dark:text-white">{match._count.details}</span> analyzed
+          {match.aiExplanation && (
+            <p className="mt-1 max-w-xs truncate text-gray-500 dark:text-gray-400">{match.aiExplanation}</p>
+          )}
         </div>
       ),
     },
     {
       key: 'status',
       header: 'Status',
-      render: (match: AIMatchResult) => (
-        <Badge
-          variant={statusColors[match.status] as any}
-          dot
-          size="sm"
-        >
-          {match.status}
+      render: (match: MatchResult) => (
+        <Badge variant={statusColors[match.matchStatus] as any} dot size="sm">
+          {match.matchStatus}
         </Badge>
       ),
     },
     {
       key: 'date',
       header: 'Matched',
-      render: (match: AIMatchResult) => (
+      render: (match: MatchResult) => (
         <div className="text-sm text-gray-600 dark:text-gray-400">
-          {new Date(match.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+          {new Date(match.matchedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
         </div>
       ),
     },
     {
       key: 'actions',
       header: 'Actions',
-      render: (match: AIMatchResult) => (
+      render: (match: MatchResult) => (
         <div className="flex items-center gap-1">
-          <button className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="View Details" onClick={() => { setSelectedMatch(match); setShowDetail(true); }}>
+          <button
+            className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
+            aria-label="View AI Analysis"
+            onClick={() => openDetail(match)}
+          >
             <Eye className="w-4 h-4" />
           </button>
-          <button className="p-1.5 text-gray-400 hover:text-green-600 dark:hover:text-green-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Shortlist" disabled={match.status === 'SHORTLISTED'}>
-            <Target className="w-4 h-4" />
-          </button>
-          <button className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Contact Candidate">
-            <MessageSquare className="w-4 h-4" />
-          </button>
-          <button className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Re-run Match">
-            <RefreshCw className="w-4 h-4" />
-          </button>
-          <button className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Share">
-            <Share2 className="w-4 h-4" />
-          </button>
+          {match.candidate.email && (
+            <a
+              href={`mailto:${match.candidate.email}`}
+              className="p-1.5 text-gray-400 hover:text-green-600 dark:hover:text-green-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
+              aria-label="Contact Candidate"
+            >
+              <MessageSquare className="w-4 h-4" />
+            </a>
+          )}
         </div>
       ),
     },
   ];
 
-  const totalMatches = mockMatches.length;
-  const highMatches = mockMatches.filter(m => m.overallScore >= 90).length;
-  const shortlisted = mockMatches.filter(m => m.status === 'SHORTLISTED').length;
-  const avgScore = Math.round(mockMatches.reduce((sum, m) => sum + m.overallScore, 0) / totalMatches);
+  const totalMatches = pagination.total;
+  const highMatches = matches.filter((m) => m.matchScore >= 90).length;
+  const completed = matches.filter((m) => m.matchStatus === 'COMPLETED').length;
+  const avgScore = matches.length > 0 ? Math.round(matches.reduce((sum, m) => sum + m.matchScore, 0) / matches.length) : 0;
 
   return (
     <DashboardLayout>
@@ -343,14 +328,14 @@ export default function AIMatchingPage() {
               <Brain className="w-6 h-6 text-purple-600" />
               AI Matching
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">Semantic candidate-job matching powered by AI</p>
+            <p className="text-gray-600 dark:text-gray-400 mt-1">Deep AI analysis of candidate-job matches — click a match for the full skill-by-skill breakdown</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline">
-              <Download className="w-4 h-4 mr-1" />
-              Export Results
+            <Button variant="outline" onClick={fetchMatches} disabled={loading}>
+              <RefreshCw className={`w-4 h-4 mr-1 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
             </Button>
-            <Button variant="secondary">
+            <Button onClick={() => window.location.assign('/dashboard/job-descriptions')}>
               <Sparkles className="w-4 h-4 mr-1" />
               Run New Match
             </Button>
@@ -380,16 +365,16 @@ export default function AIMatchingPage() {
           <Card variant="outlined" padding="md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Shortlisted</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{shortlisted}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Analyzed</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{completed}</p>
               </div>
-              <Target className="w-8 h-8 text-emerald-600" />
+              <Zap className="w-8 h-8 text-emerald-600" />
             </div>
           </Card>
           <Card variant="outlined" padding="md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Avg Match Score</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Avg Score (page)</p>
                 <p className="text-2xl font-bold text-gray-900 dark:text-white">{avgScore}%</p>
               </div>
               <BarChart3 className="w-8 h-8 text-blue-600" />
@@ -404,9 +389,9 @@ export default function AIMatchingPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 type="search"
-                placeholder="Search matches..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search candidate or job..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -414,140 +399,310 @@ export default function AIMatchingPage() {
               label="Status"
               options={statusOptions}
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
               placeholder="All Statuses"
               className="w-48"
             />
           </div>
         </Card>
 
-        {/* Matches Table */}
-        <Card variant="default" padding="none" className="overflow-hidden">
-          <Table
-            columns={columns}
-            data={filteredMatches}
-            keyExtractor={(m) => m.id}
-            emptyMessage="No AI matches found"
-            hoverable
-            striped
-          />
-        </Card>
+        {/* Loading / Error states */}
+        {loading && (
+          <div className="flex items-center justify-center py-12 text-gray-500 dark:text-gray-400">
+            <Loader2 className="w-5 h-5 animate-spin mr-2" />
+            Loading AI matches...
+          </div>
+        )}
+        {!loading && error && (
+          <Card variant="default" padding="md">
+            <div className="flex items-center gap-3 text-red-600 dark:text-red-400">
+              <AlertCircle className="w-5 h-5" />
+              <span>{error}</span>
+              <Button variant="outline" size="sm" onClick={fetchMatches} className="ml-auto">
+                Try again
+              </Button>
+            </div>
+          </Card>
+        )}
 
-        {/* Match Detail Modal */}
+        {/* Matches Table */}
+        {!loading && !error && (
+          <Card variant="default" padding="none" className="overflow-hidden">
+            <Table
+              columns={columns}
+              data={filteredMatches}
+              keyExtractor={(m) => m.id}
+              emptyMessage={
+                matches.length === 0
+                  ? 'No AI matches yet. Open a job description and click Match to generate AI matches.'
+                  : 'No matches found matching your criteria'
+              }
+              hoverable
+              striped
+            />
+          </Card>
+        )}
+
+        {/* Pagination */}
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {pagination.total > 0
+              ? `Showing ${(pagination.page - 1) * pagination.limit + 1}–${Math.min(pagination.page * pagination.limit, pagination.total)} of ${pagination.total} matches`
+              : 'No matches'}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!loading && pagination.page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <span className="text-sm text-gray-500 dark:text-gray-400">
+              Page {pagination.page} of {Math.max(1, pagination.totalPages)}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!loading && (pagination.page >= pagination.totalPages || pagination.total === 0)}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+
+        {/* AI Analysis Detail Modal */}
         {showDetail && selectedMatch && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
             <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
               <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
                 <div>
-                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">{selectedMatch.candidateName}</h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">{selectedMatch.jobTitle} at {selectedMatch.company}</p>
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">{candidateName(selectedMatch)}</h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    {selectedMatch.jobDescription.title}
+                    {matchDetail?.jobDescription.client ? ` · ${matchDetail.jobDescription.client.name}` : ''}
+                  </p>
                 </div>
-                <button onClick={() => { setShowDetail(false); setSelectedMatch(null); }} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                <button onClick={() => { setShowDetail(false); setSelectedMatch(null); setMatchDetail(null); }} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Close">
+                  <X className="w-5 h-5" />
                 </button>
               </div>
+
               <div className="overflow-y-auto p-6 space-y-6">
-                {/* Overall Score */}
-                <div className="bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl p-6 text-white">
-                  <div className="flex items-center justify-between">
+                {detailLoading && (
+                  <div className="flex items-center justify-center py-12 text-gray-500 dark:text-gray-400">
+                    <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                    Loading AI analysis...
+                  </div>
+                )}
+                {detailError && !detailLoading && (
+                  <div className="flex items-center gap-3 p-4 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+                    <AlertCircle className="w-5 h-5" />
+                    <span>{detailError}</span>
+                    <Button variant="outline" size="sm" onClick={() => openDetail(selectedMatch)} className="ml-auto">
+                      Try again
+                    </Button>
+                  </div>
+                )}
+
+                {matchDetail && !detailLoading && (
+                  <>
+                    {/* Overall Score */}
+                    <div className="bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl p-6 text-white">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm opacity-90">Overall AI Match Score</p>
+                          <p className="text-4xl font-bold">{Math.round(matchDetail.matchScore)}%</p>
+                          <p className="text-xs opacity-75 mt-1">
+                            Matched {new Date(matchDetail.matchedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        </div>
+                        <div className={clsx('w-24 h-24 rounded-full flex items-center justify-center text-2xl font-bold', scoreColor(matchDetail.matchScore))}>
+                          {Math.round(matchDetail.matchScore)}%
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Candidate Snapshot */}
                     <div>
-                      <p className="text-sm opacity-90">Overall AI Match Score</p>
-                      <p className="text-4xl font-bold">{selectedMatch.overallScore}%</p>
+                      <h3 className="font-medium text-gray-900 dark:text-white mb-3">Candidate Snapshot</h3>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+                        <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                          <Mail className="w-4 h-4 text-gray-400" />
+                          <span className="truncate">{matchDetail.candidate.email || '—'}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                          <Phone className="w-4 h-4 text-gray-400" />
+                          {matchDetail.candidate.phone || '—'}
+                        </div>
+                        <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                          <MapPin className="w-4 h-4 text-gray-400" />
+                          {matchDetail.candidate.currentLocation || '—'}
+                        </div>
+                        <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                          <Briefcase className="w-4 h-4 text-gray-400" />
+                          {matchDetail.candidate.currentCompany || '—'}
+                        </div>
+                        <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                          <BarChart3 className="w-4 h-4 text-gray-400" />
+                          {matchDetail.candidate.totalExperience != null
+                            ? `${matchDetail.candidate.totalExperience} year${matchDetail.candidate.totalExperience === 1 ? '' : 's'} experience`
+                            : '—'}
+                        </div>
+                        {matchDetail.candidate.linkedIn && (
+                          <a
+                            href={matchDetail.candidate.linkedIn}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:underline"
+                          >
+                            <Linkedin className="w-4 h-4" />
+                            LinkedIn Profile
+                          </a>
+                        )}
+                      </div>
                     </div>
-                    <div className={clsx('w-24 h-24 rounded-full flex items-center justify-center text-2xl font-bold',
-                      selectedMatch.overallScore >= 90 ? 'bg-green-400' : selectedMatch.overallScore >= 80 ? 'bg-blue-400' : selectedMatch.overallScore >= 70 ? 'bg-yellow-400' : 'bg-red-400'
-                    )}>
-                      {selectedMatch.overallScore}%
+
+                    {/* Job Requirements Summary */}
+                    <div>
+                      <h3 className="font-medium text-gray-900 dark:text-white mb-3">Job Requirements — {matchDetail.jobDescription.title}</h3>
+                      {matchDetail.jobDescription.aiSummary && (
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">{matchDetail.jobDescription.aiSummary}</p>
+                      )}
+                      <div className="space-y-2 text-sm">
+                        {matchDetail.jobDescription.requiredSkills.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className="text-gray-500 dark:text-gray-400 mr-1">Required:</span>
+                            {matchDetail.jobDescription.requiredSkills.map((s) => (
+                              <Badge key={s} variant="danger" size="sm">{s}</Badge>
+                            ))}
+                          </div>
+                        )}
+                        {matchDetail.jobDescription.preferredSkills.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className="text-gray-500 dark:text-gray-400 mr-1">Preferred:</span>
+                            {matchDetail.jobDescription.preferredSkills.map((s) => (
+                              <Badge key={s} variant="info" size="sm">{s}</Badge>
+                            ))}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap gap-4 text-gray-600 dark:text-gray-400">
+                          {matchDetail.jobDescription.yearsExperience && <span>Experience: {matchDetail.jobDescription.yearsExperience}</span>}
+                          {matchDetail.jobDescription.location && <span>Location: {matchDetail.jobDescription.location}</span>}
+                          {matchDetail.jobDescription.employmentType && <span>Type: {matchDetail.jobDescription.employmentType}</span>}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
 
-                {/* Sub-scores */}
-                <div className="grid grid-cols-3 gap-4">
-                  <Card variant="outlined" padding="md" className="text-center">
-                    <p className="text-3xl font-bold text-blue-600 dark:text-blue-400">{selectedMatch.experienceMatch}%</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Experience Match</p>
-                  </Card>
-                  <Card variant="outlined" padding="md" className="text-center">
-                    <p className="text-3xl font-bold text-green-600 dark:text-green-400">{selectedMatch.locationMatch}%</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Location Match</p>
-                  </Card>
-                  <Card variant="outlined" padding="md" className="text-center">
-                    <p className="text-3xl font-bold text-orange-600 dark:text-orange-400">{selectedMatch.salaryMatch}%</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Salary Match</p>
-                  </Card>
-                </div>
+                    {/* Skill-by-Skill Analysis */}
+                    <div>
+                      <h3 className="font-medium text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                        <Zap className="w-5 h-5 text-purple-600" />
+                        Requirement-by-Requirement Analysis
+                      </h3>
+                      {matchDetail.details.length > 0 ? (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-sm">
+                            <thead>
+                              <tr className="text-left text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                                <th className="pb-2 px-3">Requirement</th>
+                                <th className="pb-2 px-3">Category</th>
+                                <th className="pb-2 px-3">Match</th>
+                                <th className="pb-2 px-3">Evidence from Candidate</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {matchDetail.details.map((d) => (
+                                <tr key={d.id} className="border-b border-gray-100 dark:border-gray-800">
+                                  <td className="py-2 px-3 font-medium text-gray-900 dark:text-white">{d.jdRequirement}</td>
+                                  <td className="py-2 px-3 text-gray-500 dark:text-gray-400">{d.jdCategory?.replace(/_/g, ' ') || '—'}</td>
+                                  <td className="py-2 px-3">
+                                    <Badge variant="outline" size="sm" className={matchTypeColors[d.matchType] || matchTypeColors.UNKNOWN}>
+                                      {matchTypeLabels[d.matchType] || d.matchType}
+                                    </Badge>
+                                  </td>
+                                  <td className="py-2 px-3 text-gray-600 dark:text-gray-400">{d.candidateEvidence || '—'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className="text-sm text-gray-500 dark:text-gray-400 mr-1">Strong:</span>
+                            {matchDetail.strongMatches.length > 0
+                              ? matchDetail.strongMatches.map((s) => <Badge key={s} variant="success" size="sm">{s}</Badge>)
+                              : <span className="text-sm text-gray-400">none</span>}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className="text-sm text-gray-500 dark:text-gray-400 mr-1">Partial:</span>
+                            {matchDetail.partialMatches.length > 0
+                              ? matchDetail.partialMatches.map((s) => <Badge key={s} variant="warning" size="sm">{s}</Badge>)
+                              : <span className="text-sm text-gray-400">none</span>}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className="text-sm text-gray-500 dark:text-gray-400 mr-1">Missing:</span>
+                            {matchDetail.missingSkills.length > 0
+                              ? matchDetail.missingSkills.map((s) => <Badge key={s} variant="danger" size="sm">{s}</Badge>)
+                              : <span className="text-sm text-gray-400">none</span>}
+                          </div>
+                        </div>
+                      )}
+                    </div>
 
-                {/* Skills Breakdown */}
-                <div>
-                  <h3 className="font-medium text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                    <Zap className="w-5 h-5 text-purple-600" />
-                    Skill-by-Skill Analysis
-                  </h3>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="text-left text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
-                          <th className="pb-2 px-3">Skill</th>
-                          <th className="pb-2 px-3">Required</th>
-                          <th className="pb-2 px-3">Match</th>
-                          <th className="pb-2 px-3">Candidate Level</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {selectedMatch.skillMatches.map((sm, idx) => (
-                          <tr key={idx} className="border-b border-gray-100 dark:border-gray-800">
-                            <td className="py-2 px-3 font-medium text-gray-900 dark:text-white">{sm.skill}</td>
-                            <td className="py-2 px-3">
-                              {sm.required ? (
-                                <Badge variant="danger" size="sm">Required</Badge>
-                              ) : (
-                                <Badge variant="outline" size="sm">Nice to Have</Badge>
-                              )}
-                            </td>
-                            <td className="py-2 px-3">
-                              <Badge variant="outline" size="sm" className={matchColors[sm.match]}>
-                                {sm.match.charAt(0).toUpperCase() + sm.match.slice(1)}
-                              </Badge>
-                            </td>
-                            <td className="py-2 px-3 text-gray-600 dark:text-gray-400">{sm.candidateLevel}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                    {/* AI Reasoning */}
+                    {(matchDetail.aiExplanation || matchDetail.aiRecommendation || matchDetail.concerns.length > 0) && (
+                      <div>
+                        <h3 className="font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                          <Brain className="w-5 h-5 text-purple-600" />
+                          AI Reasoning
+                        </h3>
+                        <div className="space-y-3">
+                          {matchDetail.aiExplanation && (
+                            <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border-l-4 border-purple-500">
+                              <p className="text-xs font-medium text-purple-600 dark:text-purple-400 mb-1">Analysis</p>
+                              <p className="text-gray-700 dark:text-gray-300">{matchDetail.aiExplanation}</p>
+                            </div>
+                          )}
+                          {matchDetail.aiRecommendation && (
+                            <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border-l-4 border-blue-500">
+                              <p className="text-xs font-medium text-blue-600 dark:text-blue-400 mb-1">Recommendation</p>
+                              <p className="text-gray-700 dark:text-gray-300">{matchDetail.aiRecommendation}</p>
+                            </div>
+                          )}
+                          {matchDetail.concerns.length > 0 && (
+                            <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border-l-4 border-yellow-500">
+                              <p className="text-xs font-medium text-yellow-600 dark:text-yellow-400 mb-1">Concerns</p>
+                              <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
+                                {matchDetail.concerns.map((c, i) => <li key={i}>{c}</li>)}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
 
-                {/* AI Reasoning */}
-                <div>
-                  <h3 className="font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                    <Brain className="w-5 h-5 text-purple-600" />
-                    AI Reasoning
-                  </h3>
-                  <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border-l-4 border-purple-500">
-                    <p className="text-gray-700 dark:text-gray-300">{selectedMatch.aiReasoning}</p>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex flex-wrap gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <Button onClick={() => window.open(`mailto:${selectedMatch.candidateEmail}`)}>
-                    <MessageSquare className="w-4 h-4 mr-1" />
-                    Contact Candidate
-                  </Button>
-                  <Button variant="secondary" disabled={selectedMatch.status === 'SHORTLISTED'}>
-                    <Target className="w-4 h-4 mr-1" />
-                    {selectedMatch.status === 'SHORTLISTED' ? 'Shortlisted' : 'Shortlist'}
-                  </Button>
-                  <Button variant="outline">
-                    <RefreshCw className="w-4 h-4 mr-1" />
-                    Re-run Analysis
-                  </Button>
-                  <Button variant="outline">
-                    <Share2 className="w-4 h-4 mr-1" />
-                    Share Report
-                  </Button>
-                </div>
+                    {/* Action Buttons */}
+                    <div className="flex flex-wrap gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                      {matchDetail.candidate.email && (
+                        <Button onClick={() => window.open(`mailto:${matchDetail.candidate.email}`)}>
+                          <MessageSquare className="w-4 h-4 mr-1" />
+                          Contact Candidate
+                        </Button>
+                      )}
+                      <Button variant="outline" onClick={() => window.location.assign(`/dashboard/candidates?search=${encodeURIComponent(matchDetail.candidate.email)}`)}>
+                        <Eye className="w-4 h-4 mr-1" />
+                        View Candidate
+                      </Button>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>

@@ -1,197 +1,95 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Table } from '@/components/ui/Table';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Plus, Search, Filter, Download, Building2, Users, User, Briefcase, DollarSign, TrendingUp, MoreVertical, Eye, Edit, Trash2, Mail, Phone, MapPin, Calendar, Activity } from 'lucide-react';
-import { clsx } from 'clsx';
+import { Card } from '@/components/ui/Card';
+import { Plus, Search, Download, Building2, Users, User, Briefcase, DollarSign, MoreVertical, Eye, Edit, Trash2, Mail, Phone, MapPin, Calendar, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 
 interface Client {
   id: string;
   name: string;
-  companyName: string;
-  industry: string;
-  size: 'STARTUP' | 'SME' | 'ENTERPRISE';
-  status: 'ACTIVE' | 'INACTIVE' | 'PROSPECT' | 'ARCHIVED';
-  contactPerson: string;
-  contactEmail: string;
-  contactPhone: string;
-  location: string;
-  openJobs: number;
-  totalPlacements: number;
-  revenue: number;
-  currency: string;
-  contractStart: string;
-  contractEnd?: string;
-  tags: string[];
+  companyName: string | null;
+  contactPerson: string | null;
+  email: string | null;
+  phone: string | null;
+  location: string | null;
+  vendor: string | null;
+  rateCard: unknown;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  recruiterOwner: { id: string; firstName: string; lastName: string; email: string; avatar?: string | null } | null;
+  _count: {
+    jobDescriptions: number;
+    submissions: number;
+  };
 }
 
-const mockClients: Client[] = [
-  {
-    id: '1',
-    name: 'TechCorp Inc.',
-    companyName: 'TechCorp Inc.',
-    industry: 'Technology - SaaS',
-    size: 'ENTERPRISE',
-    status: 'ACTIVE',
-    contactPerson: 'Robert Johnson',
-    contactEmail: 'robert.johnson@techcorp.com',
-    contactPhone: '+1 (415) 555-0100',
-    location: 'San Francisco, CA',
-    openJobs: 3,
-    totalPlacements: 12,
-    revenue: 245000,
-    currency: 'USD',
-    contractStart: '2023-06-15',
-    contractEnd: '2024-06-15',
-    tags: ['Strategic', 'High Volume', 'Tech'],
-  },
-  {
-    id: '2',
-    name: 'StartupXYZ',
-    companyName: 'StartupXYZ',
-    industry: 'FinTech',
-    size: 'STARTUP',
-    status: 'ACTIVE',
-    contactPerson: 'Maria Garcia',
-    contactEmail: 'maria.garcia@startupxyz.com',
-    contactPhone: '+1 (512) 555-0200',
-    location: 'Austin, TX',
-    openJobs: 5,
-    totalPlacements: 8,
-    revenue: 180000,
-    currency: 'USD',
-    contractStart: '2023-09-01',
-    contractEnd: '2024-09-01',
-    tags: ['Growth', 'FinTech', 'Series B'],
-  },
-  {
-    id: '3',
-    name: 'CloudScale',
-    companyName: 'CloudScale',
-    industry: 'Cloud Infrastructure',
-    size: 'SME',
-    status: 'ACTIVE',
-    contactPerson: 'David Kim',
-    contactEmail: 'david.kim@cloudscale.io',
-    contactPhone: '+1 (312) 555-0300',
-    location: 'Chicago, IL',
-    openJobs: 2,
-    totalPlacements: 5,
-    revenue: 95000,
-    currency: 'USD',
-    contractStart: '2024-01-10',
-    contractEnd: '2025-01-10',
-    tags: ['Cloud', 'DevOps', 'Infrastructure'],
-  },
-  {
-    id: '4',
-    name: 'FrontendLabs',
-    companyName: 'FrontendLabs',
-    industry: 'Digital Agency',
-    size: 'SME',
-    status: 'ACTIVE',
-    contactPerson: 'Amanda Lee',
-    contactEmail: 'amanda.lee@frontendlabs.co',
-    contactPhone: '+1 (617) 555-0400',
-    location: 'Boston, MA',
-    openJobs: 4,
-    totalPlacements: 15,
-    revenue: 310000,
-    currency: 'USD',
-    contractStart: '2023-03-20',
-    contractEnd: '2024-03-20',
-    tags: ['Agency', 'Frontend', 'React/Vue'],
-  },
-  {
-    id: '5',
-    name: 'AI Innovations',
-    companyName: 'AI Innovations',
-    industry: 'Artificial Intelligence',
-    size: 'STARTUP',
-    status: 'PROSPECT',
-    contactPerson: 'Dr. James Park',
-    contactEmail: 'james.park@ai-innovations.ai',
-    contactPhone: '+1 (415) 555-0500',
-    location: 'San Francisco, CA',
-    openJobs: 2,
-    totalPlacements: 0,
-    revenue: 0,
-    currency: 'USD',
-    contractStart: '2024-02-01',
-    tags: ['AI/ML', 'Series A', 'R&D'],
-  },
-  {
-    id: '6',
-    name: 'ProductHub',
-    companyName: 'ProductHub',
-    industry: 'Product Management Tools',
-    size: 'SME',
-    status: 'INACTIVE',
-    contactPerson: 'Sarah Mitchell',
-    contactEmail: 'sarah.mitchell@producthub.com',
-    contactPhone: '+1 (212) 555-0600',
-    location: 'New York, NY',
-    openJobs: 0,
-    totalPlacements: 7,
-    revenue: 145000,
-    currency: 'USD',
-    contractStart: '2022-11-01',
-    contractEnd: '2023-11-01',
-    tags: ['Product', 'SaaS', 'B2B'],
-  },
-];
-
-const statusOptions = [
-  { value: '', label: 'All Statuses' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
-  { value: 'PROSPECT', label: 'Prospect' },
-  { value: 'ARCHIVED', label: 'Archived' },
-];
-
-const sizeOptions = [
-  { value: '', label: 'All Sizes' },
-  { value: 'STARTUP', label: 'Startup' },
-  { value: 'SME', label: 'SME' },
-  { value: 'ENTERPRISE', label: 'Enterprise' },
-];
-
-const statusColors = {
-  ACTIVE: 'success',
-  INACTIVE: 'default',
-  PROSPECT: 'warning',
-  ARCHIVED: 'danger',
-} as const;
-
-const sizeColors = {
-  STARTUP: 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400',
-  SME: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400',
-  ENTERPRISE: 'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400',
-} as const;
+interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
 
 export default function ClientsPage() {
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [sizeFilter, setSizeFilter] = useState('');
+  const [clients, setClients] = useState<Client[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 20, total: 0, totalPages: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [showDetail, setShowDetail] = useState(false);
 
-  const filteredClients = mockClients
-    .filter((client) => {
-      const matchesSearch = client.name.toLowerCase().includes(search.toLowerCase()) ||
-        client.companyName.toLowerCase().includes(search.toLowerCase()) ||
-        client.industry.toLowerCase().includes(search.toLowerCase()) ||
-        client.contactPerson.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = !statusFilter || client.status === statusFilter;
-      const matchesSize = !sizeFilter || client.size === sizeFilter;
-      return matchesSearch && matchesStatus && matchesSize;
-    });
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+
+  const fetchClients = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', '20');
+      if (searchQuery) params.set('search', searchQuery);
+      params.set('sortBy', 'name');
+      params.set('sortOrder', 'asc');
+
+      const res = await fetch(`/api/clients?${params.toString()}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error(`Failed to load clients (${res.status})`);
+      }
+      const data = await res.json();
+      setClients(data.clients || []);
+      setPagination(data.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong loading clients');
+    } finally {
+      setLoading(false);
+    }
+  }, [page, searchQuery]);
+
+  useEffect(() => {
+    fetchClients();
+  }, [fetchClients]);
+
+  // Debounced search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchQuery(searchInput.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   const columns = [
     {
@@ -205,7 +103,9 @@ export default function ClientsPage() {
             </div>
             <div>
               <p className="font-medium text-gray-900 dark:text-white">{client.name}</p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">{client.industry}</p>
+              {client.companyName && client.companyName !== client.name && (
+                <p className="text-sm text-gray-500 dark:text-gray-400">{client.companyName}</p>
+              )}
             </div>
           </div>
         </div>
@@ -216,38 +116,20 @@ export default function ClientsPage() {
       header: 'Contact',
       render: (client: Client) => (
         <div className="text-sm">
-          <p className="font-medium text-gray-900 dark:text-white">{client.contactPerson}</p>
-          <p className="text-gray-500 dark:text-gray-400 flex items-center gap-1">
-            <Mail className="w-3.5 h-3.5" />
-            {client.contactEmail}
-          </p>
-          <p className="text-gray-500 dark:text-gray-400 flex items-center gap-1">
-            <Phone className="w-3.5 h-3.5" />
-            {client.contactPhone}
-          </p>
+          <p className="font-medium text-gray-900 dark:text-white">{client.contactPerson || '—'}</p>
+          {client.email && (
+            <p className="text-gray-500 dark:text-gray-400 flex items-center gap-1">
+              <Mail className="w-3.5 h-3.5" />
+              {client.email}
+            </p>
+          )}
+          {client.phone && (
+            <p className="text-gray-500 dark:text-gray-400 flex items-center gap-1">
+              <Phone className="w-3.5 h-3.5" />
+              {client.phone}
+            </p>
+          )}
         </div>
-      ),
-    },
-    {
-      key: 'size',
-      header: 'Size',
-      render: (client: Client) => (
-        <Badge variant="outline" size="sm" className={sizeColors[client.size]}>
-          {client.size}
-        </Badge>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      render: (client: Client) => (
-        <Badge
-          variant={statusColors[client.status] as any}
-          dot
-          size="sm"
-        >
-          {client.status}
-        </Badge>
       ),
     },
     {
@@ -256,53 +138,45 @@ export default function ClientsPage() {
       render: (client: Client) => (
         <div className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400">
           <MapPin className="w-3.5 h-3.5" />
-          {client.location}
+          {client.location || '—'}
         </div>
       ),
+    },
+    {
+      key: 'recruiter',
+      header: 'Recruiter',
+      render: (client: Client) =>
+        client.recruiterOwner
+          ? `${client.recruiterOwner.firstName} ${client.recruiterOwner.lastName}`
+          : 'Unassigned',
     },
     {
       key: 'jobs',
       header: 'Open Jobs',
       render: (client: Client) => (
         <div className="text-center">
-          <p className="text-2xl font-bold text-gray-900 dark:text-white">{client.openJobs}</p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">open</p>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">{client._count.jobDescriptions}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">jobs</p>
         </div>
       ),
     },
     {
-      key: 'placements',
-      header: 'Placements',
+      key: 'submissions',
+      header: 'Submissions',
       render: (client: Client) => (
-        <div className="flex items-center gap-2 text-center">
-          <div>
-            <p className="text-xl font-bold text-gray-900 dark:text-white">{client.totalPlacements}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">total</p>
-          </div>
-          <div className="border-l border-gray-200 dark:border-gray-700 pl-3">
-            <p className="text-xl font-bold text-green-600 dark:text-green-400">
-              {client.currency} {client.revenue.toLocaleString()}
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">revenue</p>
-          </div>
+        <div className="text-center">
+          <p className="text-xl font-bold text-gray-900 dark:text-white">{client._count.submissions}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">total</p>
         </div>
       ),
     },
     {
-      key: 'contract',
-      header: 'Contract',
+      key: 'added',
+      header: 'Added',
       render: (client: Client) => (
-        <div className="text-sm text-gray-600 dark:text-gray-400">
-          <p className="flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5" />
-            Started: {new Date(client.contractStart).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
-          </p>
-          {client.contractEnd && (
-            <p className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" />
-              Ends: {new Date(client.contractEnd).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
-            </p>
-          )}
+        <div className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400">
+          <Calendar className="w-3.5 h-3.5" />
+          {new Date(client.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
         </div>
       ),
     },
@@ -317,21 +191,19 @@ export default function ClientsPage() {
           <button className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Edit">
             <Edit className="w-4 h-4" />
           </button>
-          <button className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Email">
-            <Mail className="w-4 h-4" />
-          </button>
-          <button className="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Delete">
-            <Trash2 className="w-4 h-4" />
-          </button>
+          {client.email && (
+            <a href={`mailto:${client.email}`} className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Email">
+              <Mail className="w-4 h-4" />
+            </a>
+          )}
         </div>
       ),
     },
   ];
 
-  const activeClients = mockClients.filter(c => c.status === 'ACTIVE').length;
-  const totalRevenue = mockClients.reduce((sum, c) => sum + c.revenue, 0);
-  const totalPlacements = mockClients.reduce((sum, c) => sum + c.totalPlacements, 0);
-  const totalOpenJobs = mockClients.reduce((sum, c) => sum + c.openJobs, 0);
+  const activeClients = clients.length;
+  const totalJobs = clients.reduce((sum, c) => sum + c._count.jobDescriptions, 0);
+  const totalSubmissions = clients.reduce((sum, c) => sum + c._count.submissions, 0);
 
   return (
     <DashboardLayout>
@@ -343,6 +215,10 @@ export default function ClientsPage() {
             <p className="text-gray-600 dark:text-gray-400 mt-1">Manage client relationships and contracts</p>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={fetchClients} disabled={loading}>
+              <RefreshCw className={`w-4 h-4 mr-1 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
             <Button variant="outline">
               <Download className="w-4 h-4 mr-1" />
               Export
@@ -359,8 +235,8 @@ export default function ClientsPage() {
           <Card variant="outlined" padding="md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Active Clients</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{activeClients}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Total Clients</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{pagination.total}</p>
               </div>
               <Building2 className="w-8 h-8 text-blue-600" />
             </div>
@@ -368,17 +244,8 @@ export default function ClientsPage() {
           <Card variant="outlined" padding="md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Total Revenue</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">$${(totalRevenue / 1000).toFixed(0)}k</p>
-              </div>
-              <DollarSign className="w-8 h-8 text-green-600" />
-            </div>
-          </Card>
-          <Card variant="outlined" padding="md">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Total Placements</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{totalPlacements}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">On This Page</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{activeClients}</p>
               </div>
               <Users className="w-8 h-8 text-emerald-600" />
             </div>
@@ -386,10 +253,19 @@ export default function ClientsPage() {
           <Card variant="outlined" padding="md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Open Jobs</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{totalOpenJobs}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Job Descriptions</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{totalJobs}</p>
               </div>
               <Briefcase className="w-8 h-8 text-orange-600" />
+            </div>
+          </Card>
+          <Card variant="outlined" padding="md">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Submissions</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{totalSubmissions}</p>
+              </div>
+              <DollarSign className="w-8 h-8 text-green-600" />
             </div>
           </Card>
         </div>
@@ -402,43 +278,76 @@ export default function ClientsPage() {
               <input
                 type="search"
                 placeholder="Search clients..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Select
-                label="Status"
-                options={statusOptions}
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                placeholder="All Statuses"
-                className="w-40"
-              />
-              <Select
-                label="Size"
-                options={sizeOptions}
-                value={sizeFilter}
-                onChange={(e) => setSizeFilter(e.target.value)}
-                placeholder="All Sizes"
-                className="w-40"
               />
             </div>
           </div>
         </Card>
 
+        {/* Loading / Error states */}
+        {loading && (
+          <div className="flex items-center justify-center py-12 text-gray-500 dark:text-gray-400">
+            <Loader2 className="w-5 h-5 animate-spin mr-2" />
+            Loading clients...
+          </div>
+        )}
+        {!loading && error && (
+          <Card variant="default" padding="md">
+            <div className="flex items-center gap-3 text-red-600 dark:text-red-400">
+              <AlertCircle className="w-5 h-5" />
+              <span>{error}</span>
+              <Button variant="outline" size="sm" onClick={fetchClients} className="ml-auto">
+                Try again
+              </Button>
+            </div>
+          </Card>
+        )}
+
         {/* Clients Table */}
-        <Card variant="default" padding="none" className="overflow-hidden">
-          <Table
-            columns={columns}
-            data={filteredClients}
-            keyExtractor={(c) => c.id}
-            emptyMessage="No clients found matching your criteria"
-            hoverable
-            striped
-          />
-        </Card>
+        {!loading && !error && (
+          <Card variant="default" padding="none" className="overflow-hidden">
+            <Table
+              columns={columns}
+              data={clients}
+              keyExtractor={(c) => c.id}
+              emptyMessage={clients.length === 0 ? 'No clients yet. Add your first client to start tracking jobs and submissions.' : 'No clients found matching your criteria'}
+              hoverable
+              striped
+            />
+          </Card>
+        )}
+
+        {/* Pagination */}
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {pagination.total > 0
+              ? `Showing ${(pagination.page - 1) * pagination.limit + 1}–${Math.min(pagination.page * pagination.limit, pagination.total)} of ${pagination.total} clients`
+              : 'No clients'}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!loading && pagination.page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <span className="text-sm text-gray-500 dark:text-gray-400">
+              Page {pagination.page} of {Math.max(1, pagination.totalPages)}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!loading && (pagination.page >= pagination.totalPages || pagination.total === 0)}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
 
         {/* Client Detail Modal */}
         {showDetail && selectedClient && (
@@ -447,7 +356,9 @@ export default function ClientsPage() {
               <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
                 <div>
                   <h2 className="text-xl font-bold text-gray-900 dark:text-white">{selectedClient.name}</h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">{selectedClient.industry} • {selectedClient.size}</p>
+                  {selectedClient.companyName && (
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{selectedClient.companyName}</p>
+                  )}
                 </div>
                 <button onClick={() => { setShowDetail(false); setSelectedClient(null); }} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -464,123 +375,73 @@ export default function ClientsPage() {
                     <dl className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <dt className="text-gray-500 dark:text-gray-400">Contact Person</dt>
-                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.contactPerson}</dd>
+                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.contactPerson || '—'}</dd>
                       </div>
                       <div className="flex justify-between">
                         <dt className="text-gray-500 dark:text-gray-400">Email</dt>
-                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.contactEmail}</dd>
+                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.email || '—'}</dd>
                       </div>
                       <div className="flex justify-between">
                         <dt className="text-gray-500 dark:text-gray-400">Phone</dt>
-                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.contactPhone}</dd>
+                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.phone || '—'}</dd>
                       </div>
                       <div className="flex justify-between">
                         <dt className="text-gray-500 dark:text-gray-400">Location</dt>
-                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.location}</dd>
+                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.location || '—'}</dd>
                       </div>
                     </dl>
                   </div>
                   <div>
                     <h3 className="font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2">
                       <Building2 className="w-5 h-5 text-blue-600" />
-                      Company Details
+                      Account Details
                     </h3>
                     <dl className="space-y-2 text-sm">
                       <div className="flex justify-between">
-                        <dt className="text-gray-500 dark:text-gray-400">Status</dt>
+                        <dt className="text-gray-500 dark:text-gray-400">Recruiter</dt>
                         <dd className="font-medium text-gray-900 dark:text-white">
-                          <Badge variant={statusColors[selectedClient.status] as any} dot size="sm">{selectedClient.status}</Badge>
+                          {selectedClient.recruiterOwner
+                            ? `${selectedClient.recruiterOwner.firstName} ${selectedClient.recruiterOwner.lastName}`
+                            : 'Unassigned'}
                         </dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-gray-500 dark:text-gray-400">Size</dt>
-                        <dd className="font-medium text-gray-900 dark:text-white">
-                          <Badge variant="outline" size="sm" className={sizeColors[selectedClient.size]}>{selectedClient.size}</Badge>
-                        </dd>
+                        <dt className="text-gray-500 dark:text-gray-400">Vendor</dt>
+                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.vendor || '—'}</dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-gray-500 dark:text-gray-400">Open Jobs</dt>
-                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.openJobs}</dd>
+                        <dt className="text-gray-500 dark:text-gray-400">Job Descriptions</dt>
+                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient._count.jobDescriptions}</dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-gray-500 dark:text-gray-400">Total Placements</dt>
-                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.totalPlacements}</dd>
+                        <dt className="text-gray-500 dark:text-gray-400">Submissions</dt>
+                        <dd className="font-medium text-gray-900 dark:text-white">{selectedClient._count.submissions}</dd>
                       </div>
                     </dl>
                   </div>
                 </div>
 
-                {/* Financials */}
-                <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4">
-                  <h3 className="font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                    <DollarSign className="w-5 h-5 text-green-600" />
-                    Financial Summary
-                  </h3>
-                  <div className="grid grid-cols-3 gap-4 text-center">
-                    <div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white">{selectedClient.currency} {selectedClient.revenue.toLocaleString()}</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Total Revenue</p>
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white">{selectedClient.totalPlacements}</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Placements</p>
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white">{selectedClient.totalPlacements > 0 ? `$${(selectedClient.revenue / selectedClient.totalPlacements).toLocaleString()}` : '$0'}</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Avg. per Placement</p>
-                    </div>
+                {selectedClient.notes && (
+                  <div>
+                    <h3 className="font-medium text-gray-900 dark:text-white mb-3">Notes</h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">{selectedClient.notes}</p>
                   </div>
-                </div>
-
-                {/* Contract */}
-                <div>
-                  <h3 className="font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                    <Calendar className="w-5 h-5 text-orange-600" />
-                    Contract Details
-                  </h3>
-                  <dl className="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <dt className="text-gray-500 dark:text-gray-400">Contract Start</dt>
-                      <dd className="font-medium text-gray-900 dark:text-white">{new Date(selectedClient.contractStart).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-gray-500 dark:text-gray-400">Contract End</dt>
-                      <dd className="font-medium text-gray-900 dark:text-white">{selectedClient.contractEnd ? new Date(selectedClient.contractEnd).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Ongoing'}</dd>
-                    </div>
-                  </dl>
-                </div>
-
-                {/* Tags */}
-                <div>
-                  <h3 className="font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-purple-600" />
-                    Tags
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedClient.tags.map((tag) => (
-                      <Badge key={tag} variant="outline" size="sm">{tag}</Badge>
-                    ))}
-                  </div>
-                </div>
+                )}
 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <Button onClick={() => window.open(`mailto:${selectedClient.contactEmail}`)}>
-                    <Mail className="w-4 h-4 mr-1" />
-                    Email Client
-                  </Button>
-                  <Button variant="outline" onClick={() => window.open(`tel:${selectedClient.contactPhone}`)}>
-                    <Phone className="w-4 h-4 mr-1" />
-                    Call Client
-                  </Button>
-                  <Button variant="outline">
-                    <Briefcase className="w-4 h-4 mr-1" />
-                    View Jobs
-                  </Button>
-                  <Button variant="outline">
-                    <Users className="w-4 h-4 mr-1" />
-                    View Placements
-                  </Button>
+                  {selectedClient.email && (
+                    <Button onClick={() => window.open(`mailto:${selectedClient.email}`)}>
+                      <Mail className="w-4 h-4 mr-1" />
+                      Email Client
+                    </Button>
+                  )}
+                  {selectedClient.phone && (
+                    <Button variant="outline" onClick={() => window.open(`tel:${selectedClient.phone}`)}>
+                      <Phone className="w-4 h-4 mr-1" />
+                      Call Client
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>

@@ -1,187 +1,208 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Table } from '@/components/ui/Table';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Plus, Search, Filter, Download, Users, UserPlus, UserMinus, FolderPlus, MoreVertical, Eye, Edit, Trash2, ChevronRight, Settings } from 'lucide-react';
-import { clsx } from 'clsx';
+import { Card } from '@/components/ui/Card';
+import { Plus, Search, Download, Users, FolderPlus, Settings, MoreVertical, Eye, Edit, Trash2, Mail, Phone, Linkedin, MapPin, Briefcase, Loader2, AlertCircle, RefreshCw, UserMinus } from 'lucide-react';
 
 interface TalentPool {
   id: string;
   name: string;
-  description: string;
-  type: 'SKILL_BASED' | 'ROLE_BASED' | 'COMPANY_BASED' | 'LOCATION_BASED' | 'CUSTOM';
-  candidateCount: number;
-  isPublic: boolean;
-  createdBy: string;
+  description: string | null;
+  color: string;
+  icon: string | null;
+  isSystem: boolean;
   createdAt: string;
   updatedAt: string;
-  tags: string[];
+  createdBy: { id: string; firstName: string; lastName: string; email: string } | null;
+  _count: { entries: number };
 }
 
-const mockTalentPools: TalentPool[] = [
-  {
-    id: '1',
-    name: 'Senior React Developers',
-    description: 'Experienced React developers with 5+ years in TypeScript, Next.js, and modern frontend architecture',
-    type: 'SKILL_BASED',
-    candidateCount: 24,
-    isPublic: true,
-    createdBy: 'John Doe',
-    createdAt: '2024-01-10',
-    updatedAt: '2024-01-20',
-    tags: ['React', 'TypeScript', 'Next.js', 'Frontend'],
-  },
-  {
-    id: '2',
-    name: 'Python Backend Engineers',
-    description: 'Backend engineers specializing in Python, Django, FastAPI with cloud experience',
-    type: 'SKILL_BASED',
-    candidateCount: 18,
-    isPublic: true,
-    createdBy: 'Jane Smith',
-    createdAt: '2024-01-12',
-    updatedAt: '2024-01-18',
-    tags: ['Python', 'Django', 'FastAPI', 'Backend'],
-  },
-  {
-    id: '3',
-    name: 'DevOps & Cloud Engineers',
-    description: 'Infrastructure and DevOps professionals with AWS, Kubernetes, Terraform expertise',
-    type: 'SKILL_BASED',
-    candidateCount: 12,
-    isPublic: false,
-    createdBy: 'Mike Wilson',
-    createdAt: '2024-01-08',
-    updatedAt: '2024-01-15',
-    tags: ['AWS', 'Kubernetes', 'Terraform', 'DevOps'],
-  },
-  {
-    id: '4',
-    name: 'Product Managers - Tech',
-    description: 'Technical product managers with experience in B2B SaaS and platform products',
-    type: 'ROLE_BASED',
-    candidateCount: 8,
-    isPublic: true,
-    createdBy: 'Sarah Chen',
-    createdAt: '2024-01-05',
-    updatedAt: '2024-01-10',
-    tags: ['Product Management', 'SaaS', 'B2B', 'Technical'],
-  },
-  {
-    id: '5',
-    name: 'Bay Area Talent Pool',
-    description: 'Candidates located in or willing to relocate to San Francisco Bay Area',
-    type: 'LOCATION_BASED',
-    candidateCount: 45,
-    isPublic: true,
-    createdBy: 'David Park',
-    createdAt: '2024-01-02',
-    updatedAt: '2024-01-22',
-    tags: ['San Francisco', 'Bay Area', 'Remote', 'Hybrid'],
-  },
-  {
-    id: '6',
-    name: 'TechCorp Alumni',
-    description: 'Former TechCorp Inc. employees and contractors for potential rehire',
-    type: 'COMPANY_BASED',
-    candidateCount: 32,
-    isPublic: false,
-    createdBy: 'Lisa Wang',
-    createdAt: '2023-12-20',
-    updatedAt: '2024-01-05',
-    tags: ['TechCorp', 'Alumni', 'Rehire', 'Enterprise'],
-  },
-];
+interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
 
-const typeOptions = [
-  { value: '', label: 'All Types' },
-  { value: 'SKILL_BASED', label: 'Skill Based' },
-  { value: 'ROLE_BASED', label: 'Role Based' },
-  { value: 'COMPANY_BASED', label: 'Company Based' },
-  { value: 'LOCATION_BASED', label: 'Location Based' },
-  { value: 'CUSTOM', label: 'Custom' },
-];
+interface PoolCandidate {
+  id: string; // entry id
+  candidateId: string;
+  notes: string | null;
+  createdAt: string;
+  candidate: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string | null;
+    linkedIn: string | null;
+    currentLocation: string | null;
+    totalExperience: number | null;
+    primarySkill: string | null;
+    secondarySkills: string[];
+    currentCompany: string | null;
+    status: 'ACTIVE' | 'ARCHIVED' | 'ON_HOLD' | 'PLACED';
+    jobTitle: string | null;
+  };
+  addedBy: { id: string; firstName: string; lastName: string; email: string } | null;
+}
 
-const typeColors = {
-  SKILL_BASED: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400',
-  ROLE_BASED: 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400',
-  COMPANY_BASED: 'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400',
-  LOCATION_BASED: 'bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400',
-  CUSTOM: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400',
+const statusColors = {
+  ACTIVE: 'success',
+  PLACED: 'info',
+  ON_HOLD: 'warning',
+  ARCHIVED: 'default',
 } as const;
 
-interface CandidateInPool {
-  id: string;
-  name: string;
-  title: string;
-  email: string;
-  skills: string[];
-  matchScore?: number;
-  addedDate: string;
-  status: 'ACTIVE' | 'ENGAGED' | 'ARCHIVED';
-}
-
-const mockPoolCandidates: Record<string, CandidateInPool[]> = {
-  '1': [
-    { id: '1', name: 'Sarah Chen', title: 'Senior React Developer', email: 'sarah.chen@email.com', skills: ['React', 'TypeScript', 'Next.js', 'Node.js', 'GraphQL'], matchScore: 92, addedDate: '2024-01-15', status: 'ACTIVE' },
-    { id: '2', name: 'Alex Rivera', title: 'Full Stack Developer', email: 'alex.rivera@email.com', skills: ['React', 'Node.js', 'TypeScript', 'MongoDB', 'Express'], matchScore: 88, addedDate: '2024-01-14', status: 'ACTIVE' },
-    { id: '3', name: 'James Wilson', title: 'Frontend Developer', email: 'james.wilson@email.com', skills: ['Vue.js', 'React', 'TypeScript', 'Tailwind', 'Vite'], matchScore: 78, addedDate: '2024-01-10', status: 'ENGAGED' },
-  ],
-  '2': [
-    { id: '4', name: 'Marcus Johnson', title: 'Backend Engineer', email: 'marcus.j@email.com', skills: ['Python', 'Django', 'PostgreSQL', 'Docker', 'Kubernetes'], matchScore: 88, addedDate: '2024-01-14', status: 'ACTIVE' },
-    { id: '5', name: 'David Park', title: 'Senior Python Developer', email: 'david.park@email.com', skills: ['Python', 'FastAPI', 'PostgreSQL', 'Redis', 'GCP'], matchScore: 95, addedDate: '2024-01-13', status: 'ACTIVE' },
-  ],
-  '3': [
-    { id: '6', name: 'Emily Zhang', title: 'DevOps Engineer', email: 'emily.zhang@email.com', skills: ['AWS', 'Terraform', 'Kubernetes', 'CI/CD', 'Prometheus'], matchScore: 87, addedDate: '2024-01-10', status: 'ACTIVE' },
-  ],
-};
-
 export default function TalentPoolsPage() {
-  const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
+  const [pools, setPools] = useState<TalentPool[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 20, total: 0, totalPages: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+
+  // Pool candidates modal state
   const [selectedPool, setSelectedPool] = useState<TalentPool | null>(null);
   const [showCandidates, setShowCandidates] = useState(false);
+  const [poolCandidates, setPoolCandidates] = useState<PoolCandidate[]>([]);
+  const [candidatePagination, setCandidatePagination] = useState<Pagination>({ page: 1, limit: 20, total: 0, totalPages: 0 });
+  const [candidatesLoading, setCandidatesLoading] = useState(false);
+  const [candidatesError, setCandidatesError] = useState<string | null>(null);
+  const [candidatePage, setCandidatePage] = useState(1);
+  const [removing, setRemoving] = useState<string | null>(null);
 
-  const filteredPools = mockTalentPools
-    .filter((pool) => {
-      const matchesSearch = pool.name.toLowerCase().includes(search.toLowerCase()) ||
-        pool.description.toLowerCase().includes(search.toLowerCase()) ||
-        pool.tags.some(t => t.toLowerCase().includes(search.toLowerCase()));
-      const matchesType = !typeFilter || pool.type === typeFilter;
-      return matchesSearch && matchesType;
-    });
+  const fetchPools = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', '20');
+      if (searchQuery) params.set('search', searchQuery);
+      params.set('sortBy', 'updatedAt');
+      params.set('sortOrder', 'desc');
+
+      const res = await fetch(`/api/talent-pools?${params.toString()}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error(`Failed to load talent pools (${res.status})`);
+      }
+      const data = await res.json();
+      setPools(data.talentPools || []);
+      setPagination(data.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong loading talent pools');
+    } finally {
+      setLoading(false);
+    }
+  }, [page, searchQuery]);
+
+  useEffect(() => {
+    fetchPools();
+  }, [fetchPools]);
+
+  // Debounced search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchQuery(searchInput.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const fetchPoolCandidates = useCallback(async (poolId: string, pageNum: number) => {
+    setCandidatesLoading(true);
+    setCandidatesError(null);
+    try {
+      const params = new URLSearchParams();
+      params.set('includeCandidates', 'true');
+      params.set('candidatePage', String(pageNum));
+      params.set('candidateLimit', '20');
+
+      const res = await fetch(`/api/talent-pools/${poolId}?${params.toString()}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error(`Failed to load pool candidates (${res.status})`);
+      }
+      const data = await res.json();
+      setPoolCandidates(data.candidates?.data || []);
+      setCandidatePagination(data.candidates?.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 });
+    } catch (err) {
+      setCandidatesError(err instanceof Error ? err.message : 'Something went wrong loading pool candidates');
+    } finally {
+      setCandidatesLoading(false);
+    }
+  }, []);
+
+  const openPool = (pool: TalentPool) => {
+    setSelectedPool(pool);
+    setShowCandidates(true);
+    setCandidatePage(1);
+    fetchPoolCandidates(pool.id, 1);
+  };
+
+  const removeCandidate = async (entry: PoolCandidate) => {
+    if (!selectedPool) return;
+    setRemoving(entry.id);
+    try {
+      const res = await fetch(`/api/talent-pools/${selectedPool.id}?action=remove_candidates`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ candidateIds: [entry.candidateId] }),
+      });
+      if (!res.ok) {
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error('Failed to remove candidate from pool');
+      }
+      // Refresh modal list and pools list (counts changed)
+      await fetchPoolCandidates(selectedPool.id, candidatePage);
+      fetchPools();
+    } catch (err) {
+      setCandidatesError(err instanceof Error ? err.message : 'Something went wrong removing candidate');
+    } finally {
+      setRemoving(null);
+    }
+  };
+
+  const candidateFullName = (c: PoolCandidate) => `${c.candidate.firstName} ${c.candidate.lastName}`.trim();
 
   const columns = [
     {
       key: 'pool',
       header: 'Talent Pool',
       render: (pool: TalentPool) => (
-        <div className="cursor-pointer" onClick={() => { setSelectedPool(pool); setShowCandidates(true); }}>
+        <div className="cursor-pointer" onClick={() => openPool(pool)}>
           <div className="flex items-center gap-2">
+            <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: pool.color || '#3B82F6' }} />
             <p className="font-medium text-gray-900 dark:text-white">{pool.name}</p>
-            <Badge variant="outline" size="sm" className={typeColors[pool.type]}>{pool.type.replace('_', ' ')}</Badge>
-            {!pool.isPublic && (
-              <span className="text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
-                <Settings className="w-3 h-3" />
-                Private
-              </span>
+            {pool.isSystem && (
+              <Badge variant="info" size="sm">System</Badge>
             )}
           </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">{pool.description}</p>
-          <div className="flex flex-wrap gap-1 mt-2">
-            {pool.tags.slice(0, 3).map((tag) => (
-              <Badge key={tag} variant="outline" size="sm">{tag}</Badge>
-            ))}
-            {pool.tags.length > 3 && (
-              <Badge variant="outline" size="sm">+{pool.tags.length - 3}</Badge>
-            )}
-          </div>
+          {pool.description && (
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">{pool.description}</p>
+          )}
         </div>
       ),
     },
@@ -190,34 +211,26 @@ export default function TalentPoolsPage() {
       header: 'Candidates',
       render: (pool: TalentPool) => (
         <div className="text-center">
-          <p className="text-2xl font-bold text-gray-900 dark:text-white">{pool.candidateCount}</p>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">{pool._count.entries}</p>
           <p className="text-xs text-gray-500 dark:text-gray-400">members</p>
         </div>
-      ),
-    },
-    {
-      key: 'visibility',
-      header: 'Visibility',
-      render: (pool: TalentPool) => (
-        <Badge variant={pool.isPublic ? 'success' : 'default'} size="sm" dot>
-          {pool.isPublic ? 'Public' : 'Private'}
-        </Badge>
       ),
     },
     {
       key: 'creator',
       header: 'Created By',
       render: (pool: TalentPool) => (
-        <div className="text-sm text-gray-600 dark:text-gray-400">{pool.createdBy}</div>
+        <div className="text-sm text-gray-600 dark:text-gray-400">
+          {pool.createdBy ? `${pool.createdBy.firstName} ${pool.createdBy.lastName}` : '—'}
+        </div>
       ),
     },
     {
-      key: 'dates',
-      header: 'Dates',
+      key: 'updated',
+      header: 'Last Updated',
       render: (pool: TalentPool) => (
         <div className="text-sm text-gray-600 dark:text-gray-400">
-          <p>Created: {new Date(pool.createdAt).toLocaleDateString()}</p>
-          <p>Updated: {new Date(pool.updatedAt).toLocaleDateString()}</p>
+          {new Date(pool.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
         </div>
       ),
     },
@@ -226,105 +239,127 @@ export default function TalentPoolsPage() {
       header: 'Actions',
       render: (pool: TalentPool) => (
         <div className="flex items-center gap-1">
-          <button className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="View Candidates" onClick={() => { setSelectedPool(pool); setShowCandidates(true); }}>
+          <button className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="View Candidates" onClick={() => openPool(pool)}>
             <Users className="w-4 h-4" />
-          </button>
-          <button className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Add Candidates">
-            <UserPlus className="w-4 h-4" />
           </button>
           <button className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Edit Pool">
             <Edit className="w-4 h-4" />
           </button>
-          <button className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Settings">
-            <Settings className="w-4 h-4" />
-          </button>
-          <button className="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Delete">
-            <Trash2 className="w-4 h-4" />
-          </button>
+          {!pool.isSystem && (
+            <button className="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Delete">
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
         </div>
       ),
     },
   ];
 
-  const poolColumns = [
+  const poolCandidateColumns = [
     {
       key: 'candidate',
       header: 'Candidate',
-      render: (candidate: CandidateInPool) => (
+      render: (entry: PoolCandidate) => (
         <div>
-          <p className="font-medium text-gray-900 dark:text-white">{candidate.name}</p>
-          <p className="text-sm text-gray-500 dark:text-gray-400">{candidate.title}</p>
-          <p className="text-xs text-gray-400 dark:text-gray-500">{candidate.email}</p>
+          <p className="font-medium text-gray-900 dark:text-white">{candidateFullName(entry)}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{entry.candidate.jobTitle || '—'}</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500">{entry.candidate.email}</p>
         </div>
       ),
     },
     {
       key: 'skills',
       header: 'Skills',
-      render: (candidate: CandidateInPool) => (
+      render: (entry: PoolCandidate) => (
         <div className="flex flex-wrap gap-1">
-          {candidate.skills.slice(0, 4).map((skill) => (
+          {entry.candidate.primarySkill && (
+            <Badge variant="success" size="sm">{entry.candidate.primarySkill}</Badge>
+          )}
+          {(entry.candidate.secondarySkills || []).slice(0, 3).map((skill) => (
             <Badge key={skill} variant="outline" size="sm">{skill}</Badge>
           ))}
-          {candidate.skills.length > 4 && (
-            <Badge variant="outline" size="sm">+{candidate.skills.length - 4}</Badge>
+          {(entry.candidate.secondarySkills || []).length > 3 && (
+            <Badge variant="outline" size="sm">+{(entry.candidate.secondarySkills || []).length - 3}</Badge>
+          )}
+          {!entry.candidate.primarySkill && (entry.candidate.secondarySkills || []).length === 0 && (
+            <span className="text-sm text-gray-400">—</span>
           )}
         </div>
       ),
     },
     {
-      key: 'matchScore',
-      header: 'Match Score',
-      render: (candidate: CandidateInPool) => {
-        if (!candidate.matchScore) return <span className="text-gray-400 dark:text-gray-500">—</span>;
-        const color = candidate.matchScore >= 90 ? 'text-green-600 dark:text-green-400' : candidate.matchScore >= 80 ? 'text-yellow-600 dark:text-yellow-400' : 'text-orange-600 dark:text-orange-400';
-        return <span className={clsx('font-medium', color)}>{candidate.matchScore}%</span>;
-      },
+      key: 'location',
+      header: 'Location',
+      render: (entry: PoolCandidate) => (
+        <div className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400">
+          <MapPin className="w-3.5 h-3.5" />
+          {entry.candidate.currentLocation || '—'}
+        </div>
+      ),
     },
     {
       key: 'status',
       header: 'Status',
-      render: (candidate: CandidateInPool) => (
+      render: (entry: PoolCandidate) => (
         <Badge
-          variant={candidate.status === 'ACTIVE' ? 'success' : candidate.status === 'ENGAGED' ? 'warning' : 'default'}
+          variant={statusColors[entry.candidate.status] as any}
           dot
           size="sm"
         >
-          {candidate.status}
+          {entry.candidate.status.replace('_', ' ')}
         </Badge>
       ),
     },
     {
       key: 'addedDate',
       header: 'Added',
-      render: (candidate: CandidateInPool) => (
+      render: (entry: PoolCandidate) => (
         <div className="text-sm text-gray-600 dark:text-gray-400">
-          {new Date(candidate.addedDate).toLocaleDateString()}
+          {new Date(entry.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
         </div>
       ),
     },
     {
       key: 'actions',
       header: 'Actions',
-      render: (candidate: CandidateInPool) => (
+      render: (entry: PoolCandidate) => (
         <div className="flex items-center gap-1">
-          <button className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="View">
-            <Eye className="w-4 h-4" />
-          </button>
-          <button className="p-1.5 text-gray-400 hover:text-green-600 dark:hover:text-green-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Engage">
-            <ChevronRight className="w-4 h-4" />
-          </button>
-          <button className="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Remove">
-            <UserMinus className="w-4 h-4" />
+          {entry.candidate.email && (
+            <a
+              href={`mailto:${entry.candidate.email}`}
+              className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
+              aria-label="Email"
+            >
+              <Mail className="w-4 h-4" />
+            </a>
+          )}
+          {entry.candidate.linkedIn && (
+            <a
+              href={entry.candidate.linkedIn}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
+              aria-label="LinkedIn"
+            >
+              <Linkedin className="w-4 h-4" />
+            </a>
+          )}
+          <button
+            className="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50"
+            aria-label="Remove from pool"
+            disabled={removing === entry.id}
+            onClick={() => removeCandidate(entry)}
+          >
+            {removing === entry.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserMinus className="w-4 h-4" />}
           </button>
         </div>
       ),
     },
   ];
 
-  const totalCandidates = mockTalentPools.reduce((sum, p) => sum + p.candidateCount, 0);
-  const publicPools = mockTalentPools.filter(p => p.isPublic).length;
-  const privatePools = mockTalentPools.filter(p => !p.isPublic).length;
+  const totalMembers = pools.reduce((sum, p) => sum + p._count.entries, 0);
+  const systemPools = pools.filter(p => p.isSystem).length;
+  const customPools = pools.filter(p => !p.isSystem).length;
 
   return (
     <DashboardLayout>
@@ -336,6 +371,10 @@ export default function TalentPoolsPage() {
             <p className="text-gray-600 dark:text-gray-400 mt-1">Organize and manage curated candidate pools</p>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={fetchPools} disabled={loading}>
+              <RefreshCw className={`w-4 h-4 mr-1 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
             <Button variant="outline">
               <Download className="w-4 h-4 mr-1" />
               Export
@@ -353,7 +392,7 @@ export default function TalentPoolsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-500 dark:text-gray-400">Total Pools</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{mockTalentPools.length}</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{pagination.total}</p>
               </div>
               <FolderPlus className="w-8 h-8 text-blue-600" />
             </div>
@@ -361,8 +400,8 @@ export default function TalentPoolsPage() {
           <Card variant="outlined" padding="md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Total Candidates</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{totalCandidates}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Members (This Page)</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{totalMembers}</p>
               </div>
               <Users className="w-8 h-8 text-green-600" />
             </div>
@@ -370,19 +409,19 @@ export default function TalentPoolsPage() {
           <Card variant="outlined" padding="md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Public Pools</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{publicPools}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">System Pools</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{systemPools}</p>
               </div>
-              <Users className="w-8 h-8 text-emerald-600" />
+              <Settings className="w-8 h-8 text-emerald-600" />
             </div>
           </Card>
           <Card variant="outlined" padding="md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Private Pools</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{privatePools}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Custom Pools</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{customPools}</p>
               </div>
-              <Settings className="w-8 h-8 text-purple-600" />
+              <Users className="w-8 h-8 text-purple-600" />
             </div>
           </Card>
         </div>
@@ -395,59 +434,155 @@ export default function TalentPoolsPage() {
               <input
                 type="search"
                 placeholder="Search talent pools..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <Select
-              label="Type"
-              options={typeOptions}
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              placeholder="All Types"
-              className="w-48"
-            />
           </div>
         </Card>
 
-        {/* Talent Pools Table */}
-        <Card variant="default" padding="none" className="overflow-hidden">
-          <Table
-            columns={columns}
-            data={filteredPools}
-            keyExtractor={(p) => p.id}
-            emptyMessage="No talent pools found matching your criteria"
-            hoverable
-            striped
-          />
-        </Card>
+        {/* Loading / Error states */}
+        {loading && (
+          <div className="flex items-center justify-center py-12 text-gray-500 dark:text-gray-400">
+            <Loader2 className="w-5 h-5 animate-spin mr-2" />
+            Loading talent pools...
+          </div>
+        )}
+        {!loading && error && (
+          <Card variant="default" padding="md">
+            <div className="flex items-center gap-3 text-red-600 dark:text-red-400">
+              <AlertCircle className="w-5 h-5" />
+              <span>{error}</span>
+              <Button variant="outline" size="sm" onClick={fetchPools} className="ml-auto">
+                Try again
+              </Button>
+            </div>
+          </Card>
+        )}
 
-        {/* Pool Candidates Modal/Detail */}
+        {/* Talent Pools Table */}
+        {!loading && !error && (
+          <Card variant="default" padding="none" className="overflow-hidden">
+            <Table
+              columns={columns}
+              data={pools}
+              keyExtractor={(p) => p.id}
+              emptyMessage={pools.length === 0 ? 'No talent pools yet. Create your first pool to organize candidates.' : 'No talent pools found matching your criteria'}
+              hoverable
+              striped
+            />
+          </Card>
+        )}
+
+        {/* Pagination */}
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {pagination.total > 0
+              ? `Showing ${(pagination.page - 1) * pagination.limit + 1}–${Math.min(pagination.page * pagination.limit, pagination.total)} of ${pagination.total} pools`
+              : 'No pools'}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!loading && pagination.page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <span className="text-sm text-gray-500 dark:text-gray-400">
+              Page {pagination.page} of {Math.max(1, pagination.totalPages)}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!loading && (pagination.page >= pagination.totalPages || pagination.total === 0)}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+
+        {/* Pool Candidates Modal */}
         {showCandidates && selectedPool && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
             <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col">
               <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">{selectedPool.name}</h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">{selectedPool.candidateCount} candidates</p>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: selectedPool.color || '#3B82F6' }} />
+                  <div>
+                    <h2 className="text-xl font-bold text-gray-900 dark:text-white">{selectedPool.name}</h2>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{candidatePagination.total} candidates</p>
+                  </div>
                 </div>
                 <button onClick={() => { setShowCandidates(false); setSelectedPool(null); }} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
               </div>
               <div className="overflow-y-auto flex-1">
-                <Card variant="default" padding="none" className="m-4">
-                  <Table
-                    columns={poolColumns}
-                    data={mockPoolCandidates[selectedPool.id] || []}
-                    keyExtractor={(c) => c.id}
-                    emptyMessage="No candidates in this pool"
-                    hoverable
-                    striped
-                  />
-                </Card>
+                {candidatesLoading && (
+                  <div className="flex items-center justify-center py-12 text-gray-500 dark:text-gray-400">
+                    <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                    Loading candidates...
+                  </div>
+                )}
+                {!candidatesLoading && candidatesError && (
+                  <div className="flex items-center gap-3 m-4 p-4 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+                    <AlertCircle className="w-5 h-5" />
+                    <span>{candidatesError}</span>
+                    <Button variant="outline" size="sm" onClick={() => fetchPoolCandidates(selectedPool.id, candidatePage)} className="ml-auto">
+                      Try again
+                    </Button>
+                  </div>
+                )}
+                {!candidatesLoading && !candidatesError && (
+                  <Card variant="default" padding="none" className="m-4">
+                    <Table
+                      columns={poolCandidateColumns}
+                      data={poolCandidates}
+                      keyExtractor={(c) => c.id}
+                      emptyMessage="No candidates in this pool yet. Add candidates from the Candidates page."
+                      hoverable
+                      striped
+                    />
+                  </Card>
+                )}
               </div>
+              {candidatePagination.totalPages > 1 && (
+                <div className="px-6 py-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Page {candidatePagination.page} of {candidatePagination.totalPages}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={candidatePagination.page <= 1}
+                      onClick={() => {
+                        const next = Math.max(1, candidatePagination.page - 1);
+                        setCandidatePage(next);
+                        fetchPoolCandidates(selectedPool.id, next);
+                      }}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={candidatePagination.page >= candidatePagination.totalPages}
+                      onClick={() => {
+                        const next = candidatePagination.page + 1;
+                        setCandidatePage(next);
+                        fetchPoolCandidates(selectedPool.id, next);
+                      }}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

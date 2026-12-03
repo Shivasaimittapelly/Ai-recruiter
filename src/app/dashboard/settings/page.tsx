@@ -1,20 +1,42 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/Card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Label } from '@/components/ui/Label';
 import { Switch } from '@/components/ui/Switch';
-import { Plus, Search, Filter, Download, Upload, User, Bell, Shield, Key, Palette, Globe, Database, Cpu, Zap, Mail, Save, Loader2 } from 'lucide-react';
+import { User, Bell, Shield, Key, Palette, Cpu, Save, Loader2, AlertCircle, Monitor } from 'lucide-react';
 import { clsx } from 'clsx';
+
+interface MeUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+  role: string;
+  status: string;
+  createdAt: string;
+  company: { id: string; name: string; slug: string } | null;
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: 'Administrator',
+  ADMIN: 'Administrator',
+  MANAGER: 'Manager',
+  RECRUITER: 'Recruiter',
+};
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('general');
   const [saving, setSaving] = useState(false);
+  const [me, setMe] = useState<MeUser | null>(null);
+  const [loadingMe, setLoadingMe] = useState(true);
+  const [meError, setMeError] = useState<string | null>(null);
   const [darkMode, setDarkMode] = useState(false);
   const [notifications, setNotifications] = useState({
     email: true,
@@ -34,13 +56,35 @@ export default function SettingsPage() {
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'security', label: 'Security', icon: Shield },
     { id: 'appearance', label: 'Appearance', icon: Palette },
-    { id: 'integrations', label: 'Integrations', icon: Zap },
     { id: 'advanced', label: 'Advanced', icon: Cpu },
   ];
 
+  // Load real user profile
+  useEffect(() => {
+    const fetchMe = async () => {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'include' });
+        if (!res.ok) {
+          if (res.status === 401) {
+            window.location.href = '/login';
+            return;
+          }
+          throw new Error(`Failed to load profile (${res.status})`);
+        }
+        const data = await res.json();
+        setMe(data.user || null);
+      } catch (err) {
+        setMeError(err instanceof Error ? err.message : 'Could not load profile');
+      } finally {
+        setLoadingMe(false);
+      }
+    };
+    fetchMe();
+  }, []);
+
   const handleSave = async () => {
     setSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 600));
     setSaving(false);
   };
 
@@ -85,101 +129,83 @@ export default function SettingsPage() {
 
           {/* Tab Panels */}
           <div className="p-6">
-            {/* General Tab */}
+            {/* General Tab - real profile from /api/auth/me */}
             {activeTab === 'general' && (
               <div className="space-y-6 max-w-2xl">
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Profile Information</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="firstName">First Name</Label>
-                      <Input id="firstName" defaultValue="John" />
-                    </div>
-                    <div>
-                      <Label htmlFor="lastName">Last Name</Label>
-                      <Input id="lastName" defaultValue="Doe" />
-                    </div>
-                    <div>
-                      <Label htmlFor="email">Email Address</Label>
-                      <Input id="email" type="email" defaultValue="john.doe@company.com" />
-                    </div>
-                    <div>
-                      <Label htmlFor="phone">Phone Number</Label>
-                      <Input id="phone" defaultValue="+1 (555) 123-4567" />
-                    </div>
-                    <div className="md:col-span-2">
-                      <Label htmlFor="company">Company</Label>
-                      <Input id="company" defaultValue="AI Recruiter Inc." />
-                    </div>
-                    <div className="md:col-span-2">
-                      <Label htmlFor="role">Role</Label>
-                      <Select
-                        id="role"
-                        label=""
-                        options={[
-                          { value: 'admin', label: 'Administrator' },
-                          { value: 'recruiter', label: 'Recruiter' },
-                          { value: 'hiring_manager', label: 'Hiring Manager' },
-                          { value: 'viewer', label: 'Viewer' },
-                        ]}
-                        value="admin"
-                        onChange={() => {}}
-                        placeholder="Select role"
-                      />
-                    </div>
+                {loadingMe && (
+                  <div className="flex items-center justify-center py-12 text-gray-500 dark:text-gray-400">
+                    <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                    Loading profile...
                   </div>
-                </div>
+                )}
+                {!loadingMe && meError && (
+                  <div className="flex items-center gap-3 text-red-600 dark:text-red-400">
+                    <AlertCircle className="w-5 h-5" />
+                    <span>{meError}</span>
+                    <button
+                      onClick={() => window.location.reload()}
+                      className="ml-auto text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {!loadingMe && !meError && me && (
+                  <>
+                    <div>
+                      <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Profile Information</h2>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="firstName">First Name</Label>
+                          <Input id="firstName" defaultValue={me.firstName} />
+                        </div>
+                        <div>
+                          <Label htmlFor="lastName">Last Name</Label>
+                          <Input id="lastName" defaultValue={me.lastName} />
+                        </div>
+                        <div>
+                          <Label htmlFor="email">Email Address</Label>
+                          <Input id="email" type="email" defaultValue={me.email} />
+                        </div>
+                        <div>
+                          <Label htmlFor="phone">Phone Number</Label>
+                          <Input id="phone" defaultValue={me.phone || ''} />
+                        </div>
+                        <div className="md:col-span-2">
+                          <Label htmlFor="company">Company</Label>
+                          <Input id="company" defaultValue={me.company?.name || ''} />
+                        </div>
+                        <div className="md:col-span-2">
+                          <Label htmlFor="role">Role</Label>
+                          <Input id="role" defaultValue={ROLE_LABELS[me.role] || me.role} />
+                        </div>
+                      </div>
+                    </div>
 
-                <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Company Settings</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="companyName">Company Name</Label>
-                      <Input id="companyName" defaultValue="AI Recruiter Inc." />
+                    <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                      <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Account Details</h2>
+                      <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <dt className="text-gray-500 dark:text-gray-400">Account Status</dt>
+                          <dd className="mt-1">
+                            <Badge variant={me.status === 'ACTIVE' ? 'success' : 'warning'} size="sm">{me.status}</Badge>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-gray-500 dark:text-gray-400">Member Since</dt>
+                          <dd className="font-medium text-gray-900 dark:text-white mt-1">
+                            {new Date(me.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                          </dd>
+                        </div>
+                      </dl>
                     </div>
-                    <div>
-                      <Label htmlFor="companyDomain">Company Domain</Label>
-                      <Input id="companyDomain" defaultValue="airecruiter.com" />
-                    </div>
-                    <div>
-                      <Label htmlFor="timezone">Timezone</Label>
-                      <Select
-                        id="timezone"
-                        label=""
-                        options={[
-                          { value: 'UTC', label: 'UTC' },
-                          { value: 'America/New_York', label: 'Eastern Time (ET)' },
-                          { value: 'America/Chicago', label: 'Central Time (CT)' },
-                          { value: 'America/Denver', label: 'Mountain Time (MT)' },
-                          { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
-                          { value: 'Europe/London', label: 'London (GMT/BST)' },
-                          { value: 'Europe/Paris', label: 'Paris (CET/CEST)' },
-                          { value: 'Asia/Tokyo', label: 'Tokyo (JST)' },
-                        ]}
-                        value="America/Los_Angeles"
-                        onChange={() => {}}
-                        placeholder="Select timezone"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="currency">Default Currency</Label>
-                      <Select
-                        id="currency"
-                        label=""
-                        options={[
-                          { value: 'USD', label: 'USD - US Dollar' },
-                          { value: 'EUR', label: 'EUR - Euro' },
-                          { value: 'GBP', label: 'GBP - British Pound' },
-                          { value: 'CAD', label: 'CAD - Canadian Dollar' },
-                          { value: 'AUD', label: 'AUD - Australian Dollar' },
-                        ]}
-                        value="USD"
-                        onChange={() => {}}
-                        placeholder="Select currency"
-                      />
-                    </div>
+                  </>
+                )}
+                {!loadingMe && !meError && !me && (
+                  <div className="py-8 text-center text-gray-500 dark:text-gray-400">
+                    Profile information is unavailable.
                   </div>
-                </div>
+                )}
               </div>
             )}
 
@@ -202,7 +228,7 @@ export default function SettingsPage() {
                         </div>
                         <Switch
                           checked={notifications[item.key as keyof typeof notifications]}
-                          onChange={(checked) => setNotifications(prev => ({ ...prev, [item.key]: checked }))}
+                          onChange={(e) => setNotifications((prev) => ({ ...prev, [item.key]: e.target.checked }))}
                         />
                       </div>
                     ))}
@@ -219,7 +245,7 @@ export default function SettingsPage() {
                       </div>
                       <Switch
                         checked={notifications.push}
-                        onChange={(e) => setNotifications(prev => ({ ...prev, push: e.target.checked }))}
+                        onChange={(e) => setNotifications((prev) => ({ ...prev, push: e.target.checked }))}
                       />
                     </div>
                   </div>
@@ -239,15 +265,9 @@ export default function SettingsPage() {
                     </div>
                     <Switch
                       checked={security.twoFactor}
-                      onChange={(e) => setSecurity(prev => ({ ...prev, twoFactor: e.target.checked }))}
+                      onChange={(e) => setSecurity((prev) => ({ ...prev, twoFactor: e.target.checked }))}
                     />
                   </div>
-                  {!security.twoFactor && (
-                    <Button variant="secondary" className="mt-4">
-                      <Key className="w-4 h-4 mr-1" />
-                      Enable 2FA
-                    </Button>
-                  )}
                 </div>
 
                 <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
@@ -266,7 +286,7 @@ export default function SettingsPage() {
                           { value: '365', label: '365 days' },
                         ]}
                         value={security.passwordExpiry}
-                        onChange={(e) => setSecurity(prev => ({ ...prev, passwordExpiry: e.target.value }))}
+                        onChange={(e) => setSecurity((prev) => ({ ...prev, passwordExpiry: e.target.value }))}
                         placeholder="Select expiry period"
                       />
                     </div>
@@ -283,7 +303,7 @@ export default function SettingsPage() {
                           { value: '480', label: '8 hours' },
                         ]}
                         value={security.sessionTimeout}
-                        onChange={(e) => setSecurity(prev => ({ ...prev, sessionTimeout: e.target.value }))}
+                        onChange={(e) => setSecurity((prev) => ({ ...prev, sessionTimeout: e.target.value }))}
                         placeholder="Select timeout"
                       />
                     </div>
@@ -306,40 +326,21 @@ export default function SettingsPage() {
                       <Input id="confirmPassword" type="password" placeholder="Confirm new password" />
                     </div>
                   </div>
-                  <Button variant="outline" className="mt-4">
-                    <Key className="w-4 h-4 mr-1" />
-                    Update Password
-                  </Button>
                 </div>
 
                 <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Active Sessions</h2>
-                  <div className="space-y-3">
-                    {[
-                      { device: 'Chrome on macOS', location: 'San Francisco, CA', current: true, lastActive: 'Now' },
-                      { device: 'Safari on iPhone', location: 'San Francisco, CA', current: false, lastActive: '2 hours ago' },
-                      { device: 'Firefox on Windows', location: 'New York, NY', current: false, lastActive: '1 day ago' },
-                    ].map((session, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
-                            <Cpu className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                          </div>
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-white">{session.device}</p>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">{session.location} • {session.lastActive}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {session.current && (
-                            <Badge variant="success" size="sm">Current</Badge>
-                          )}
-                          {!session.current && (
-                            <Button variant="ghost" size="sm">Revoke</Button>
-                          )}
-                        </div>
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">This Device</h2>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                        <Monitor className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                       </div>
-                    ))}
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-white">You are signed in on this device</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">Sessions expire automatically after inactivity</p>
+                      </div>
+                    </div>
+                    <Badge variant="success" size="sm">Current</Badge>
                   </div>
                 </div>
               </div>
@@ -372,113 +373,6 @@ export default function SettingsPage() {
                     ))}
                   </div>
                 </div>
-
-                <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Density</h2>
-                  <div className="grid grid-cols-3 gap-4">
-                    {['comfortable', 'compact', 'spacious'].map((density) => (
-                      <button
-                        key={density}
-                        className="p-4 border-2 border-gray-200 dark:border-gray-700 rounded-lg transition-all text-left hover:border-gray-300 dark:hover:border-gray-600"
-                      >
-                        <p className="font-medium text-gray-900 dark:text-white capitalize">{density}</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                          {density === 'comfortable' && 'Default spacing'}
-                          {density === 'compact' && 'Tighter spacing for more content'}
-                          {density === 'spacious' && 'More breathing room'}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Language</h2>
-                  <Select
-                    label="Interface Language"
-                    options={[
-                      { value: 'en', label: 'English' },
-                      { value: 'es', label: 'Spanish' },
-                      { value: 'fr', label: 'French' },
-                      { value: 'de', label: 'German' },
-                      { value: 'ja', label: 'Japanese' },
-                      { value: 'zh', label: 'Chinese' },
-                    ]}
-                    value="en"
-                    onChange={() => {}}
-                    placeholder="Select language"
-                    className="w-64"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Integrations Tab */}
-            {activeTab === 'integrations' && (
-              <div className="space-y-6 max-w-2xl">
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Connected Integrations</h2>
-                  <div className="space-y-3">
-                    {[
-                      { name: 'LinkedIn Recruiter', status: 'connected', icon: 'in', color: 'bg-blue-600' },
-                      { name: 'GitHub', status: 'connected', icon: '⌘', color: 'bg-gray-800' },
-                      { name: 'Slack', status: 'disconnected', icon: '#', color: 'bg-purple-600' },
-                      { name: 'Google Calendar', status: 'connected', icon: 'G', color: 'bg-green-600' },
-                      { name: 'Zoom', status: 'disconnected', icon: 'Z', color: 'bg-blue-600' },
-                      { name: 'Microsoft Teams', status: 'disconnected', icon: 'T', color: 'bg-purple-600' },
-                    ].map((integration, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <div className={clsx('w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold', integration.color)}>
-                            {integration.icon}
-                          </div>
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-white">{integration.name}</p>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">
-                              {integration.status === 'connected' ? 'Connected' : 'Not connected'}
-                            </p>
-                          </div>
-                        </div>
-                        <Button
-                          variant={integration.status === 'connected' ? 'outline' : 'secondary'}
-                          size="sm"
-                        >
-                          {integration.status === 'connected' ? 'Disconnect' : 'Connect'}
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">API Keys</h2>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white">OpenAI API</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Used for AI matching and generation</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-sm bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded">sk-********1234</span>
-                        <Button variant="ghost" size="sm">Rotate</Button>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white">Anthropic API</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Used for advanced AI reasoning</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-sm bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded">sk-ant-****5678</span>
-                        <Button variant="ghost" size="sm">Rotate</Button>
-                      </div>
-                    </div>
-                    <Button variant="outline" size="sm">
-                      <Plus className="w-4 h-4 mr-1" />
-                      Add New API Key
-                    </Button>
-                  </div>
-                </div>
               </div>
             )}
 
@@ -486,51 +380,14 @@ export default function SettingsPage() {
             {activeTab === 'advanced' && (
               <div className="space-y-6 max-w-2xl">
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Data Management</h2>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white">Export All Data</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Download a complete backup of your data</p>
-                      </div>
-                      <Button variant="outline">
-                        <Download className="w-4 h-4 mr-1" />
-                        Export
-                      </Button>
-                    </div>
-                    <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white">Import Data</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Restore from a previous backup</p>
-                      </div>
-                      <Button variant="outline">
-                        <Upload className="w-4 h-4 mr-1" />
-                        Import
-                      </Button>
-                    </div>
-                    <div className="flex items-center justify-between p-4 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
-                      <div>
-                        <p className="font-medium text-red-900 dark:text-red-200">Delete Account</p>
-                        <p className="text-sm text-red-700 dark:text-red-400">Permanently delete your account and all data</p>
-                      </div>
-                      <Button variant="destructive">Delete Account</Button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">System Information</h2>
                   <dl className="grid grid-cols-2 gap-4 text-sm">
-                    <dt className="text-gray-500 dark:text-gray-400">Version</dt>
-                    <dd className="font-medium text-gray-900 dark:text-white">1.0.0</dd>
-                    <dt className="text-gray-500 dark:text-gray-400">Environment</dt>
-                    <dd className="font-medium text-gray-900 dark:text-white">Production</dd>
+                    <dt className="text-gray-500 dark:text-gray-400">Platform</dt>
+                    <dd className="font-medium text-gray-900 dark:text-white">AI Recruiter</dd>
                     <dt className="text-gray-500 dark:text-gray-400">Database</dt>
                     <dd className="font-medium text-gray-900 dark:text-white">PostgreSQL (Supabase)</dd>
-                    <dt className="text-gray-500 dark:text-gray-400">Cache</dt>
-                    <dd className="font-medium text-gray-900 dark:text-white">Redis (Upstash)</dd>
-                    <dt className="text-gray-500 dark:text-gray-400">Queue</dt>
-                    <dd className="font-medium text-gray-900 dark:text-white">BullMQ</dd>
+                    <dt className="text-gray-500 dark:text-gray-400">AI Matching</dt>
+                    <dd className="font-medium text-gray-900 dark:text-white">Enabled</dd>
                   </dl>
                 </div>
               </div>

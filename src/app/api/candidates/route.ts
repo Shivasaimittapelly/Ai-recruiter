@@ -42,7 +42,7 @@ const querySchema = z.object({
   minExperience: z.coerce.number().min(0).optional(),
   maxExperience: z.coerce.number().min(0).optional(),
   primarySkill: z.string().optional(),
-  sortBy: z.enum(['firstName', 'createdAt', 'updatedAt', 'totalExperience', 'qualityScore']).default('updatedAt'),
+  sortBy: z.enum(['firstName', 'lastUpdated', 'dateAdded', 'totalExperience', 'qualityScore']).default('lastUpdated'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
 
