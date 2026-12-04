@@ -29,7 +29,7 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const permissionCheck = requirePermission(auth, 'notes:write');
+    const permissionCheck = requirePermission(auth, 'reminders:write');
     if (!permissionCheck.allowed) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -90,7 +90,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const permissionCheck = requirePermission(auth, 'notes:delete');
+    const permissionCheck = requirePermission(auth, 'reminders:delete');
     if (!permissionCheck.allowed) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
